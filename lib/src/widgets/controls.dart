@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import 'glassy_view.dart';
+import 'material_fallback.dart';
 
 /// A native segmented control. Falls back to a Material `SegmentedButton`.
 ///
@@ -31,8 +32,8 @@ class GlassSegmentedControl extends StatelessWidget {
   /// Index of the selected segment.
   final int selectedIndex;
 
-  /// Called with the index of the chosen segment.
-  final ValueChanged<int> onChanged;
+  /// Called with the index of the chosen segment; `null` disables it.
+  final ValueChanged<int>? onChanged;
 
   /// Width of the native view; defaults to the available width.
   final double? width;
@@ -48,12 +49,20 @@ class GlassSegmentedControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    debugCheckIndex('GlassSegmentedControl', selectedIndex, items.length);
+    final onChanged = this.onChanged;
     return GlassyView(
       id: 'glassy-segmented-control',
       width: width,
       height: height,
+      fitWidth: items.fold<double>(
+        0,
+        (sum, item) => sum + textWidth(context, item.title, fontSize: 13) + 28,
+      ),
+      enabled: onChanged != null,
       style: style,
-      fallback: fallback ??
+      fallback:
+          fallback ??
           SegmentedButton<int>(
             showSelectedIcon: false,
             segments: [
@@ -61,7 +70,9 @@ class GlassSegmentedControl extends StatelessWidget {
                 ButtonSegment(value: i, label: Text(items[i].title)),
             ],
             selected: {selectedIndex},
-            onSelectionChanged: (selection) => onChanged(selection.first),
+            onSelectionChanged: onChanged == null
+                ? null
+                : (selection) => onChanged(selection.first),
           ),
       config: NativeComponentConfig(
         items: indexedItems(items),
@@ -69,7 +80,7 @@ class GlassSegmentedControl extends StatelessWidget {
       ),
       onEvent: (event) {
         final index = indexOf(event);
-        if (event.name == 'change' && index != null) onChanged(index);
+        if (event.isChange && index != null) onChanged?.call(index);
       },
     );
   }
@@ -101,8 +112,8 @@ class GlassSwitch extends StatelessWidget {
   /// Whether the switch is on.
   final bool value;
 
-  /// Called with the new value.
-  final ValueChanged<bool> onChanged;
+  /// Called with the new value; `null` disables it.
+  final ValueChanged<bool>? onChanged;
 
   /// Text in front of the switch.
   final String? label;
@@ -126,19 +137,24 @@ class GlassSwitch extends StatelessWidget {
       id: 'glassy-switch',
       width: width ?? (label == null ? 64 : null),
       height: height,
+      fitWidth: textWidth(context, label) + 80,
+      enabled: onChanged != null,
       style: style,
-      fallback: fallback ??
+      fallback:
+          fallback ??
           (label == null
               ? Switch(value: value, onChanged: onChanged)
               : SwitchListTile(
                   title: Text(label!),
                   value: value,
                   onChanged: onChanged,
-                  contentPadding: EdgeInsets.zero,
+                  contentPadding: .zero,
                 )),
       config: NativeComponentConfig(title: label, value: value),
       onEvent: (event) {
-        if (event.name == 'change') onChanged(event.value == true);
+        if (event.boolValue case final on? when event.isChange) {
+          onChanged?.call(on);
+        }
       },
     );
   }
@@ -174,8 +190,8 @@ class GlassStepper extends StatelessWidget {
   /// Current value.
   final double value;
 
-  /// Called with the new value.
-  final ValueChanged<double> onChanged;
+  /// Called with the new value; `null` disables it.
+  final ValueChanged<double>? onChanged;
 
   /// Lowest value.
   final double min;
@@ -204,29 +220,34 @@ class GlassStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final number =
-        value == value.roundToDouble() ? '${value.toInt()}' : '$value';
+    debugCheckRange('GlassStepper', min, max);
+    final onChanged = this.onChanged;
+    final number = value == value.roundToDouble()
+        ? '${value.toInt()}'
+        : '$value';
     return GlassyView(
       id: 'glassy-stepper',
       width: width ?? (label == null ? 180 : null),
       height: height,
+      fitWidth: textWidth(context, label) + 200,
+      enabled: onChanged != null,
       style: style,
-      fallback: fallback ??
+      fallback:
+          fallback ??
           Row(
-            mainAxisSize: label == null ? MainAxisSize.min : MainAxisSize.max,
+            mainAxisSize: label == null ? .min : .max,
             children: [
               if (label != null) ...[Text(label!), const Spacer()],
               IconButton.outlined(
                 icon: const Icon(Icons.remove),
-                onPressed: value > min
+                onPressed: onChanged != null && value > min
                     ? () => onChanged((value - step).clamp(min, max))
                     : null,
               ),
-              SizedBox(
-                  width: 48, child: Text(number, textAlign: TextAlign.center)),
+              SizedBox(width: 48, child: Text(number, textAlign: .center)),
               IconButton.outlined(
                 icon: const Icon(Icons.add),
-                onPressed: value < max
+                onPressed: onChanged != null && value < max
                     ? () => onChanged((value + step).clamp(min, max))
                     : null,
               ),
@@ -240,7 +261,9 @@ class GlassStepper extends StatelessWidget {
         step: step,
       ),
       onEvent: (event) {
-        if (event.name == 'change') onChanged((event.value as num).toDouble());
+        if (event.doubleValue case final number? when event.isChange) {
+          onChanged?.call(number);
+        }
       },
     );
   }
@@ -278,8 +301,8 @@ class GlassSlider extends StatelessWidget {
   /// Current value.
   final double value;
 
-  /// Called continuously while dragging.
-  final ValueChanged<double> onChanged;
+  /// Called continuously while dragging; `null` disables it.
+  final ValueChanged<double>? onChanged;
 
   /// Called when the user lets go.
   final ValueChanged<double>? onChangeEnd;
@@ -313,15 +336,18 @@ class GlassSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    debugCheckRange('GlassSlider', min, max);
     return GlassyView(
       id: 'glassy-slider',
       gestureRecognizers: horizontalDrags,
       width: width,
       height: height,
+      enabled: onChanged != null,
       style: style,
-      fallback: fallback ??
+      fallback:
+          fallback ??
           Slider(
-            value: value,
+            value: value.clamp(min, max),
             min: min,
             max: max,
             divisions: divisions,
@@ -339,9 +365,9 @@ class GlassSlider extends StatelessWidget {
         },
       ),
       onEvent: (event) {
-        final number = (event.value as num?)?.toDouble();
+        final number = event.doubleValue;
         if (number == null) return;
-        if (event.name == 'change') onChanged(number);
+        if (event.isChange) onChanged?.call(number);
         if (event.name == 'changeEnd') onChangeEnd?.call(number);
       },
     );
@@ -399,33 +425,36 @@ class GlassPageIndicator extends StatelessWidget {
       width: width,
       height: height,
       style: style,
-      fallback: fallback ??
+      fallback:
+          fallback ??
           Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: .min,
             children: [
               for (var i = 0; i < count; i++)
                 GestureDetector(
                   onTap: () => onChanged?.call(i),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.all(4),
+                    margin: const .all(4),
                     width: i == currentIndex ? 22 : 8,
                     height: 8,
                     decoration: BoxDecoration(
                       color: i == currentIndex
                           ? color
                           : color.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: .circular(4),
                     ),
                   ),
                 ),
             ],
           ),
-      config:
-          NativeComponentConfig(value: currentIndex, extra: {'count': count}),
+      config: NativeComponentConfig(
+        value: currentIndex,
+        extra: {'count': count},
+      ),
       onEvent: (event) {
-        if (event.name == 'change') {
-          onChanged?.call((event.value as num).toInt());
+        if (event.intValue case final page? when event.isChange) {
+          onChanged?.call(page);
         }
       },
     );
@@ -458,8 +487,8 @@ class GlassCheckbox extends StatelessWidget {
   /// Whether the box is checked.
   final bool value;
 
-  /// Called with the new value.
-  final ValueChanged<bool> onChanged;
+  /// Called with the new value; `null` disables it.
+  final ValueChanged<bool>? onChanged;
 
   /// Text after the checkbox.
   final String? label;
@@ -483,20 +512,107 @@ class GlassCheckbox extends StatelessWidget {
       id: 'glassy-checkbox',
       width: width ?? (label == null ? 44 : null),
       height: height,
+      fitWidth: textWidth(context, label) + 52,
+      enabled: onChanged != null,
       style: style,
-      fallback: fallback ??
+      fallback:
+          fallback ??
           (label == null
-              ? Checkbox(value: value, onChanged: (v) => onChanged(v ?? false))
+              ? Checkbox(
+                  value: value,
+                  onChanged: onChanged == null
+                      ? null
+                      : (v) => onChanged!(v ?? false),
+                )
               : CheckboxListTile(
                   title: Text(label!),
                   value: value,
-                  onChanged: (v) => onChanged(v ?? false),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
+                  onChanged: onChanged == null
+                      ? null
+                      : (v) => onChanged!(v ?? false),
+                  controlAffinity: .leading,
+                  contentPadding: .zero,
                 )),
       config: NativeComponentConfig(title: label, value: value),
       onEvent: (event) {
-        if (event.name == 'change') onChanged(event.value == true);
+        if (event.boolValue case final on? when event.isChange) {
+          onChanged?.call(on);
+        }
+      },
+    );
+  }
+}
+
+/// A selectable glass capsule for filters and tags. Tapping it toggles
+/// [selected]. Falls back to a Material `FilterChip`.
+///
+/// ```dart
+/// GlassChip(
+///   label: 'Vegan',
+///   icon: const NativeImage.symbol('leaf'),
+///   selected: vegan,
+///   onChanged: (v) => setState(() => vegan = v),
+/// )
+/// ```
+class GlassChip extends StatelessWidget {
+  /// Creates a chip.
+  const GlassChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onChanged,
+    this.icon,
+    this.width,
+    this.height = 40,
+    this.style,
+    this.fallback,
+  });
+
+  /// Chip text.
+  final String label;
+
+  /// Whether the chip is selected (filled glass).
+  final bool selected;
+
+  /// Called with the new selection when the chip is tapped; `null` disables it.
+  final ValueChanged<bool>? onChanged;
+
+  /// Optional leading icon, usually an SF Symbol.
+  final NativeImage? icon;
+
+  /// Width of the native view; defaults to fit [label].
+  final double? width;
+
+  /// Height of the native view.
+  final double height;
+
+  /// Appearance. Tint and color scheme default to the app's [Theme].
+  final NativeStyle? style;
+
+  /// Shown on platforms other than iOS. Defaults to a `FilterChip`.
+  final Widget? fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassyView(
+      id: 'glassy-chip',
+      width: width ?? textWidth(context, label) + (icon == null ? 40 : 66),
+      height: height,
+      enabled: onChanged != null,
+      style: style,
+      fallback:
+          fallback ??
+          FilterChip(
+            avatar: icon == null ? null : materialImage(icon, size: 18),
+            label: Text(label),
+            selected: selected,
+            onSelected: onChanged,
+          ),
+      config: NativeComponentConfig(title: label, image: icon, value: selected),
+      onEvent: (event) {
+        if (event.boolValue case final on? when event.isChange) {
+          onChanged?.call(on);
+        }
       },
     );
   }

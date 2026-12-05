@@ -40,6 +40,10 @@ public final class GlassyUiIosPlugin: NSObject, FlutterPlugin {
       NativePresenters.showSheet(arguments(of: call), result: result)
     case "showToast":
       NativePresenters.showToast(arguments(of: call), result: result)
+    case "showDatePicker":
+      NativePresenters.showDatePicker(arguments(of: call), result: result)
+    case "showColorPicker":
+      NativePresenters.showColorPicker(arguments(of: call), result: result)
     case "share":
       NativePresenters.share(arguments(of: call), result: result)
     default:

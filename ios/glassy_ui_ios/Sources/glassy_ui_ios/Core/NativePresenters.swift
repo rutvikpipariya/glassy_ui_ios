@@ -127,9 +127,62 @@ enum NativePresenters {
     var items: [Any] = []
     if let text = arguments.string("text") { items.append(text) }
     if let url = arguments.string("url").flatMap(URL.init(string:)) { items.append(url) }
+    for path in arguments["files"] as? [String] ?? [] where FileManager.default.fileExists(atPath: path) {
+      items.append(URL(fileURLWithPath: path))
+    }
+    guard !items.isEmpty else { return result(false) }
     let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
     controller.completionWithItemsHandler = { _, completed, _, _ in result(completed) }
     present(controller, from: presenter)
+  }
+
+  // MARK: Pickers
+
+  /// Date and/or time picker in a sheet with Cancel and Done. Replies with an
+  /// ISO-8601 date, or `nil` when cancelled.
+  static func showDatePicker(_ arguments: [String: Any], result: @escaping FlutterResult) {
+    guard let presenter = UIApplication.shared.topViewController else { return result(nil) }
+    let reply = OnceReply(result)
+    let mode = arguments.string("mode") ?? "date"
+    let wheel = arguments.string("style") == "wheel" || mode == "time"
+    let controller = UIHostingController(rootView: AnyView(EmptyView()))
+    controller.rootView = AnyView(
+      NativeDatePickerSheet(
+        initial: NativeDate.parse(arguments.string("value").map(NativeValue.string)) ?? Date(),
+        lower: NativeDate.parse(arguments.string("minDate").map(NativeValue.string)) ?? .distantPast,
+        upper: NativeDate.parse(arguments.string("maxDate").map(NativeValue.string)) ?? .distantFuture,
+        components: mode == "time" ? .hourAndMinute : mode == "dateAndTime" ? [.date, .hourAndMinute] : .date,
+        wheel: wheel,
+        title: arguments.string("title"),
+        confirm: arguments.string("confirm") ?? "Done",
+        cancel: arguments.string("cancel") ?? "Cancel"
+      ) { date in
+        reply.send(date.map(NativeDate.format))
+        controller.dismiss(animated: true)
+      }
+      .onDisappear { reply.send(nil) }
+      .tint(arguments.color("tintColor"))
+    )
+    controller.overrideUserInterfaceStyle = interfaceStyle(arguments)
+    if let sheet = controller.sheetPresentationController {
+      sheet.detents = wheel || mode == "time" ? [.medium()] : [.large()]
+      sheet.prefersGrabberVisible = true
+    }
+    presenter.present(controller, animated: true)
+  }
+
+  /// `UIColorPickerViewController`. Replies with the selected ARGB color
+  /// when the picker closes.
+  static func showColorPicker(_ arguments: [String: Any], result: @escaping FlutterResult) {
+    guard let presenter = UIApplication.shared.topViewController else { return result(nil) }
+    let picker = ReplyingColorPicker(reply: OnceReply(result))
+    picker.supportsAlpha = arguments.bool("supportsOpacity") ?? true
+    picker.title = arguments.string("title")
+    if let argb = (arguments["value"] as? NSNumber)?.intValue {
+      picker.selectedColor = UIColor(Color(argb: argb))
+    }
+    picker.overrideUserInterfaceStyle = interfaceStyle(arguments)
+    present(picker, from: presenter)
   }
 
   /// Light or dark from the Dart `colorScheme` argument; the system setting otherwise.
@@ -163,6 +216,76 @@ private final class OnceReply {
   func send(_ value: Any?) {
     result?(value)
     result = nil
+  }
+}
+
+/// Color picker that replies with its selected color once it is closed.
+private final class ReplyingColorPicker: UIColorPickerViewController, UIColorPickerViewControllerDelegate {
+  private let reply: OnceReply
+
+  init(reply: OnceReply) {
+    self.reply = reply
+    super.init()
+    delegate = self
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+  func colorPickerViewControllerDidFinish(_ picker: UIColorPickerViewController) {
+    reply.send(Color(uiColor: selectedColor).argbValue)
+  }
+}
+
+private struct NativeDatePickerSheet: View {
+  let lower: Date
+  let upper: Date
+  let components: DatePickerComponents
+  let wheel: Bool
+  let title: String?
+  let confirm: String
+  let cancel: String
+  let onDone: (Date?) -> Void
+  @State private var date: Date
+
+  init(
+    initial: Date, lower: Date, upper: Date, components: DatePickerComponents, wheel: Bool,
+    title: String?, confirm: String, cancel: String, onDone: @escaping (Date?) -> Void
+  ) {
+    self.lower = lower
+    self.upper = max(lower, upper)
+    self.components = components
+    self.wheel = wheel
+    self.title = title
+    self.confirm = confirm
+    self.cancel = cancel
+    self.onDone = onDone
+    _date = State(initialValue: min(max(initial, lower), max(lower, upper)))
+  }
+
+  var body: some View {
+    NavigationStack {
+      Group {
+        if wheel {
+          picker.datePickerStyle(.wheel)
+        } else {
+          picker.datePickerStyle(.graphical)
+        }
+      }
+      .labelsHidden()
+      .padding(.horizontal)
+      .frame(maxHeight: .infinity, alignment: .top)
+      .navigationTitle(title ?? "")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(cancel) { onDone(nil) } }
+        ToolbarItem(placement: .confirmationAction) { Button(confirm) { onDone(date) }.bold() }
+      }
+    }
+  }
+
+  private var picker: DatePicker<Text> {
+    DatePicker(title ?? "", selection: $date, in: lower...upper, displayedComponents: components)
   }
 }
 

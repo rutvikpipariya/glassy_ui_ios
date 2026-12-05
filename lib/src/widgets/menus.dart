@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import 'glassy_view.dart';
+import 'material_fallback.dart';
 
 /// A glass button that opens a native iOS menu.
 ///
@@ -26,7 +27,7 @@ class GlassMenuButton extends StatelessWidget {
     this.icon,
     this.showChevron = true,
     this.prominent = true,
-    this.width = 220,
+    this.width,
     this.height = 52,
     this.style,
     this.fallback,
@@ -35,8 +36,8 @@ class GlassMenuButton extends StatelessWidget {
   /// Menu entries.
   final List<NativeItem> items;
 
-  /// Called with the id of the chosen entry (`NativeItem.id`, or its title).
-  final ValueChanged<String> onSelected;
+  /// Called with the id of the chosen entry (`NativeItem.id`, or its title); `null` disables it.
+  final ValueChanged<String>? onSelected;
 
   /// Button text.
   final String? title;
@@ -50,9 +51,8 @@ class GlassMenuButton extends StatelessWidget {
   /// Filled (`.glassProminent`) instead of clear glass.
   final bool prominent;
 
-  /// Width of the native view. Platform views cannot size themselves, so pick
-  /// one that fits the title.
-  final double width;
+  /// Width of the native view; defaults to fit the title and icon.
+  final double? width;
 
   /// Height of the native view.
   final double height;
@@ -65,10 +65,19 @@ class GlassMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final iconOnly = title == null && !showChevron;
     return GlassyView(
       id: 'glassy-menu-button',
-      width: width,
+      width:
+          width ??
+          (iconOnly
+              ? height
+              : textWidth(context, title) +
+                    (icon == null ? 0 : 28) +
+                    (showChevron ? 24 : 0) +
+                    48),
       height: height,
+      enabled: onSelected != null,
       style: style,
       fallback: fallback ?? _materialMenu(),
       config: NativeComponentConfig(
@@ -78,42 +87,53 @@ class GlassMenuButton extends StatelessWidget {
         extra: {'prominent': prominent, 'chevron': showChevron},
       ),
       onEvent: (event) {
-        if (event.name == 'select') onSelected(event.value as String);
+        if (event.stringValue case final id? when event.isSelect) {
+          onSelected?.call(id);
+        }
       },
     );
   }
 
   Widget _materialMenu() {
     List<Widget> entries(List<NativeItem> items) => [
-          for (final item in items)
-            if (item.children.isEmpty)
-              MenuItemButton(
-                onPressed: item.enabled
-                    ? () => onSelected(item.id ?? item.title)
-                    : null,
-                child: Text(item.title),
-              )
-            else
-              SubmenuButton(
-                menuChildren: entries(item.children),
-                child: Text(item.title),
-              ),
-        ];
+      for (final item in items)
+        if (item.children.isEmpty)
+          MenuItemButton(
+            leadingIcon: item.icon == null
+                ? null
+                : materialImage(item.icon, size: 20),
+            onPressed: item.enabled && onSelected != null
+                ? () => onSelected!(item.id ?? item.title)
+                : null,
+            child: Text(item.title),
+          )
+        else
+          SubmenuButton(
+            menuChildren: entries(item.children),
+            child: Text(item.title),
+          ),
+    ];
     return MenuAnchor(
       menuChildren: entries(items),
       builder: (context, controller, child) {
-        void toggle() =>
-            controller.isOpen ? controller.close() : controller.open();
+        final toggle = onSelected == null
+            ? null
+            : () => controller.isOpen ? controller.close() : controller.open();
         if (title == null) {
           return IconButton(
-              onPressed: toggle, icon: const Icon(Icons.more_horiz));
+            onPressed: toggle,
+            icon: materialImage(icon, orElse: Icons.more_horiz),
+          );
         }
         final label = Text(title!);
         const chevron = Icon(Icons.arrow_drop_down);
         return prominent
             ? FilledButton.icon(onPressed: toggle, icon: chevron, label: label)
             : OutlinedButton.icon(
-                onPressed: toggle, icon: chevron, label: label);
+                onPressed: toggle,
+                icon: chevron,
+                label: label,
+              );
       },
     );
   }
@@ -150,8 +170,8 @@ class GlassPopupButton extends StatelessWidget {
   /// Index of the selected option.
   final int selectedIndex;
 
-  /// Called with the index of the chosen option.
-  final ValueChanged<int> onChanged;
+  /// Called with the index of the chosen option; `null` disables it.
+  final ValueChanged<int>? onChanged;
 
   /// Optional label in front of the button (the row then fills the width).
   final String? label;
@@ -170,9 +190,13 @@ class GlassPopupButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    debugCheckIndex('GlassPopupButton', selectedIndex, items.length);
+    final onChanged = this.onChanged;
     final dropdown = DropdownButton<int>(
       value: selectedIndex,
-      onChanged: (index) => index != null ? onChanged(index) : null,
+      onChanged: onChanged == null
+          ? null
+          : (index) => index != null ? onChanged(index) : null,
       items: [
         for (var i = 0; i < items.length; i++)
           DropdownMenuItem(value: i, child: Text(items[i].title)),
@@ -182,8 +206,19 @@ class GlassPopupButton extends StatelessWidget {
       id: 'glassy-popup-button',
       width: width,
       height: height,
+      fitWidth:
+          textWidth(context, label) +
+          items.fold<double>(
+            0,
+            (widest, item) => widest > textWidth(context, item.title)
+                ? widest
+                : textWidth(context, item.title),
+          ) +
+          80,
+      enabled: onChanged != null,
       style: style,
-      fallback: fallback ??
+      fallback:
+          fallback ??
           (label == null
               ? dropdown
               : Row(children: [Text(label!), const Spacer(), dropdown])),
@@ -194,7 +229,7 @@ class GlassPopupButton extends StatelessWidget {
       ),
       onEvent: (event) {
         final index = indexOf(event);
-        if (event.name == 'change' && index != null) onChanged(index);
+        if (event.isChange && index != null) onChanged?.call(index);
       },
     );
   }
