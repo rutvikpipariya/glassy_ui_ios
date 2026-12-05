@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import 'glassy_view.dart';
+import 'material_fallback.dart';
 
 /// A floating glass tab bar for `Scaffold.bottomNavigationBar`.
 ///
@@ -58,12 +59,31 @@ class GlassTabBar extends StatelessWidget {
   /// Appearance. Tint and color scheme default to the app's [Theme].
   final NativeStyle? style;
 
-  /// Shown on platforms other than iOS, e.g. a Material `NavigationBar`.
+  /// Shown on platforms other than iOS. Defaults to a Material
+  /// `NavigationBar` with the same tabs, icons and badges.
   final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
-    if (!isNativePlatform) return fallback ?? const SizedBox.shrink();
+    debugCheckIndex('GlassTabBar', selectedIndex, items.length);
+    if (!isNativePlatform) {
+      return fallback ??
+          NavigationBar(
+            selectedIndex: selectedIndex,
+            onDestinationSelected: onChanged,
+            destinations: [
+              for (final item in items)
+                NavigationDestination(
+                  label: item.title,
+                  icon: Badge(
+                    isLabelVisible: item.badge != null,
+                    label: item.badge == null ? null : Text(item.badge!),
+                    child: materialImage(item.icon),
+                  ),
+                ),
+            ],
+          );
+    }
     return SafeArea(
       top: false,
       bottom: safeArea,
@@ -79,7 +99,7 @@ class GlassTabBar extends StatelessWidget {
         ),
         onEvent: (event) {
           final index = indexOf(event);
-          if (event.name == 'change' && index != null) onChanged(index);
+          if (event.isChange && index != null) onChanged(index);
         },
       ),
     );
@@ -128,21 +148,51 @@ class GlassToolbar extends StatelessWidget {
   /// Appearance. Tint and color scheme default to the app's [Theme].
   final NativeStyle? style;
 
-  /// Shown on platforms other than iOS.
+  /// Shown on platforms other than iOS. Defaults to a row of Material icon
+  /// and text buttons.
   final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
+    final error = Theme.of(context).colorScheme.error;
     return GlassyView(
       id: 'glassy-toolbar',
       width: width,
       height: height,
+      fitWidth: items.fold<double>(
+        12,
+        (sum, item) =>
+            sum +
+            (item.icon != null ? 48 : textWidth(context, item.title) + 28),
+      ),
       style: style,
-      fallback: fallback,
+      fallback:
+          fallback ??
+          Card(
+            shape: const StadiumBorder(),
+            child: Row(
+              mainAxisSize: .min,
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  if (items[i].icon != null)
+                    IconButton(
+                      tooltip: items[i].title,
+                      color: items[i].role == .destructive ? error : null,
+                      onPressed: items[i].enabled ? () => onPressed(i) : null,
+                      icon: materialImage(items[i].icon),
+                    )
+                  else
+                    TextButton(
+                      onPressed: items[i].enabled ? () => onPressed(i) : null,
+                      child: Text(items[i].title),
+                    ),
+              ],
+            ),
+          ),
       config: NativeComponentConfig(items: indexedItems(items)),
       onEvent: (event) {
         final index = indexOf(event);
-        if (event.name == 'tap' && index != null) onPressed(index);
+        if (event.isTap && index != null) onPressed(index);
       },
     );
   }

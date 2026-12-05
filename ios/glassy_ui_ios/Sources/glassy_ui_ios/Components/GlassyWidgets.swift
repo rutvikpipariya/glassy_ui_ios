@@ -14,6 +14,7 @@ enum GlassyWidgets {
     // Controls
     GlassySegmentedControl.self, GlassySwitch.self, GlassyStepper.self,
     GlassySlider.self, GlassyPageIndicator.self, GlassyCheckbox.self,
+    GlassyChip.self, GlassyGauge.self,
     // Input
     GlassyTextField.self, GlassySearchBar.self, GlassyDatePicker.self,
     GlassyWheelPicker.self, GlassyColorPicker.self,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:glassy_ui_ios/glassy_ui_ios.dart';
 
 /// Every `Glass…` widget and native presenter, grouped like the catalog.
@@ -13,9 +13,10 @@ class WidgetsGalleryPage extends StatelessWidget {
         slivers: [
           const SliverAppBar.large(title: Text('Glass Widgets')),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+            padding: const .fromLTRB(16, 0, 16, 120),
             sliver: SliverList.list(
               children: const [
+                BasicsDemo(),
                 NavigationDemo(),
                 ButtonsDemo(),
                 MenusDemo(),
@@ -31,22 +32,18 @@ class WidgetsGalleryPage extends StatelessWidget {
       // Lift the button above a floating tab bar the page scrolls under
       // (`Scaffold.extendBody` adds the bar's height to the bottom padding).
       floatingActionButton: Padding(
-        padding: EdgeInsets.only(
+        padding: .only(
           bottom:
               MediaQuery.paddingOf(context).bottom -
               MediaQuery.viewPaddingOf(context).bottom,
         ),
         child: GlassFloatingActionButton(
           actions: const [
-            NativeItem.symbol('Photo', 'photo'),
-            NativeItem.symbol('Note', 'note.text'),
-            NativeItem.symbol('Reminder', 'checklist'),
+            .symbol('Photo', 'photo'),
+            .symbol('Note', 'note.text'),
+            .symbol('Reminder', 'checklist'),
           ],
           onActionSelected: (index) => report(context, 'FAB action $index'),
-          fallback: FloatingActionButton(
-            onPressed: () => report(context, 'FAB'),
-            child: const Icon(Icons.add),
-          ),
         ),
       ),
     );
@@ -59,6 +56,85 @@ void report(BuildContext context, String message) {
 }
 
 /// A titled group of demos.
+// MARK: - Basics
+
+/// The four things every widget does the same way: sizing itself, turning
+/// off with a `null` callback, following a [GlassTheme], and simple items.
+class BasicsDemo extends StatefulWidget {
+  const BasicsDemo({super.key});
+
+  @override
+  State<BasicsDemo> createState() => _BasicsDemoState();
+}
+
+class _BasicsDemoState extends State<BasicsDemo> {
+  bool _enabled = true;
+  int _size = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    return DemoSection(
+      title: 'The Basics',
+      children: [
+        DemoTile(
+          name: 'Sizes itself in a Row',
+          child: Row(
+            mainAxisAlignment: .center,
+            children: [
+              GlassButton(label: 'Cancel', onPressed: () {}),
+              const SizedBox(width: 12),
+              GlassButton(label: 'Save', prominent: true, onPressed: () {}),
+            ],
+          ),
+        ),
+        DemoTile(
+          name: 'onPressed: null disables',
+          child: Column(
+            children: [
+              GlassSwitch(
+                label: 'Buttons enabled',
+                value: _enabled,
+                onChanged: (v) => setState(() => _enabled = v),
+              ),
+              const SizedBox(height: 8),
+              GlassButton(
+                label: 'Continue',
+                prominent: true,
+                onPressed: _enabled ? () => report(context, 'Continue') : null,
+              ),
+            ],
+          ),
+        ),
+        DemoTile(
+          name: 'GlassTheme',
+          child: GlassTheme(
+            style: const NativeStyle(
+              tintColor: Colors.teal,
+              fontDesign: .rounded,
+            ),
+            child: Column(
+              children: [
+                GlassSegmentedControl(
+                  items: NativeItem.texts(['S', 'M', 'L', 'XL']),
+                  selectedIndex: _size,
+                  onChanged: (i) => setState(() => _size = i),
+                ),
+                const SizedBox(height: 8),
+                GlassButton(
+                  label: 'Add to bag',
+                  icon: const .symbol('bag'),
+                  prominent: true,
+                  onPressed: () => report(context, 'Added'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class DemoSection extends StatelessWidget {
   const DemoSection({super.key, required this.title, required this.children});
 
@@ -68,18 +144,18 @@ class DemoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 24),
+      padding: const .only(top: 24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: .stretch,
         children: [
           Text(title, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           Card(
-            margin: EdgeInsets.zero,
+            margin: .zero,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const .all(16),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: .stretch,
                 children: [
                   for (var i = 0; i < children.length; i++) ...[
                     if (i > 0) const Divider(height: 32),
@@ -111,7 +187,7 @@ class DemoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: .stretch,
       children: [
         Text(
           name,
@@ -188,14 +264,10 @@ class _NavigationDemoState extends State<NavigationDemo> {
           child: GlassToolbar(
             width: 240,
             items: const [
-              NativeItem.symbol('Share', 'square.and.arrow.up'),
-              NativeItem.symbol('Favorite', 'heart'),
-              NativeItem.symbol('Info', 'info.circle'),
-              NativeItem.symbol(
-                'Delete',
-                'trash',
-                role: NativeItemRole.destructive,
-              ),
+              .symbol('Share', 'square.and.arrow.up'),
+              .symbol('Favorite', 'heart'),
+              .symbol('Info', 'info.circle'),
+              .symbol('Delete', 'trash', role: .destructive),
             ],
             onPressed: (i) => report(context, 'Toolbar button $i'),
           ),
@@ -203,7 +275,7 @@ class _NavigationDemoState extends State<NavigationDemo> {
         DemoTile(
           name: 'GlassBackButton · GlassCloseButton',
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: .center,
             children: [
               GlassBackButton(onPressed: () => report(context, 'Back')),
               const SizedBox(width: 16),
@@ -240,7 +312,7 @@ class ButtonsDemo extends StatelessWidget {
               Expanded(
                 child: GlassButton(
                   label: 'Continue',
-                  icon: const NativeImage.symbol('arrow.right'),
+                  icon: const .symbol('arrow.right'),
                   prominent: true,
                   onPressed: () => report(context, 'Prominent button'),
                 ),
@@ -251,19 +323,19 @@ class ButtonsDemo extends StatelessWidget {
         DemoTile(
           name: 'GlassIconButton',
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: .center,
             children: [
               for (final symbol in ['heart.fill', 'message.fill', 'phone.fill'])
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const .symmetric(horizontal: 8),
                   child: GlassIconButton(
-                    icon: NativeImage.symbol(symbol),
+                    icon: .symbol(symbol),
                     semanticLabel: symbol,
                     onPressed: () => report(context, symbol),
                   ),
                 ),
               GlassIconButton(
-                icon: const NativeImage.symbol('plus'),
+                icon: const .symbol('plus'),
                 prominent: true,
                 onPressed: () => report(context, 'Prominent icon'),
               ),
@@ -273,17 +345,17 @@ class ButtonsDemo extends StatelessWidget {
         DemoTile(
           name: 'GlassImageButton',
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: .center,
             children: [
               GlassImageButton(
-                image: const NativeImage.symbol('mountain.2.fill'),
+                image: const .symbol('mountain.2.fill'),
                 width: 140,
                 height: 140,
                 onPressed: () => report(context, 'Play video'),
               ),
               const SizedBox(width: 12),
               GlassImageButton(
-                image: const NativeImage.symbol('music.note'),
+                image: const .symbol('music.note'),
                 badge: 'headphones',
                 width: 140,
                 height: 140,
@@ -298,12 +370,12 @@ class ButtonsDemo extends StatelessWidget {
             initials: 'RP',
             size: 56,
             items: const [
-              NativeItem.symbol('Profile', 'person'),
-              NativeItem.symbol('Settings', 'gear'),
-              NativeItem.symbol(
+              .symbol('Profile', 'person'),
+              .symbol('Settings', 'gear'),
+              .symbol(
                 'Sign Out',
                 'rectangle.portrait.and.arrow.right',
-                role: NativeItemRole.destructive,
+                role: .destructive,
               ),
             ],
             onSelected: (id) => report(context, id),
@@ -341,7 +413,7 @@ class _MenusDemoState extends State<MenusDemo> {
             title: 'File',
             width: 140,
             items: const [
-              NativeItem.symbol('New File', 'doc.badge.plus'),
+              .symbol('New File', 'doc.badge.plus'),
               NativeItem(
                 title: 'Export As',
                 symbol: 'square.and.arrow.up',
@@ -350,11 +422,7 @@ class _MenusDemoState extends State<MenusDemo> {
                   NativeItem(title: 'PNG'),
                 ],
               ),
-              NativeItem.symbol(
-                'Delete',
-                'trash',
-                role: NativeItemRole.destructive,
-              ),
+              .symbol('Delete', 'trash', role: .destructive),
             ],
             onSelected: (id) => report(context, id),
           ),
@@ -362,13 +430,13 @@ class _MenusDemoState extends State<MenusDemo> {
         DemoTile(
           name: 'GlassMenuButton (overflow)',
           child: GlassMenuButton(
-            icon: const NativeImage.symbol('ellipsis'),
+            icon: const .symbol('ellipsis'),
             showChevron: false,
             prominent: false,
             width: 52,
             items: const [
-              NativeItem.symbol('Select', 'checkmark.circle'),
-              NativeItem.symbol('View Options', 'slider.horizontal.3'),
+              .symbol('Select', 'checkmark.circle'),
+              .symbol('View Options', 'slider.horizontal.3'),
             ],
             onSelected: (id) => report(context, id),
           ),
@@ -377,12 +445,7 @@ class _MenusDemoState extends State<MenusDemo> {
           name: 'GlassPopupButton',
           child: GlassPopupButton(
             label: 'Repeat',
-            items: const [
-              NativeItem(title: 'Never'),
-              NativeItem(title: 'Daily'),
-              NativeItem(title: 'Weekly'),
-              NativeItem(title: 'Monthly'),
-            ],
+            items: NativeItem.texts(['Never', 'Daily', 'Weekly', 'Monthly']),
             selectedIndex: _repeat,
             onChanged: (i) => setState(() => _repeat = i),
           ),
@@ -409,6 +472,7 @@ class _ControlsDemoState extends State<ControlsDemo> {
   double _rating = 3;
   int _page = 0;
   bool _terms = false;
+  final _filters = {'Vegan'};
 
   @override
   Widget build(BuildContext context) {
@@ -418,11 +482,7 @@ class _ControlsDemoState extends State<ControlsDemo> {
         DemoTile(
           name: 'GlassSegmentedControl',
           child: GlassSegmentedControl(
-            items: const [
-              NativeItem(title: 'Day'),
-              NativeItem(title: 'Week'),
-              NativeItem(title: 'Month'),
-            ],
+            items: NativeItem.texts(['Day', 'Week', 'Month']),
             selectedIndex: _segment,
             onChanged: (i) => setState(() => _segment = i),
           ),
@@ -485,6 +545,28 @@ class _ControlsDemoState extends State<ControlsDemo> {
             onChanged: (v) => setState(() => _terms = v),
           ),
         ),
+        DemoTile(
+          name: 'GlassChip',
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (label, symbol) in const [
+                ('Vegan', 'leaf'),
+                ('Spicy', 'flame'),
+                ('Nearby', 'location'),
+              ])
+                GlassChip(
+                  label: label,
+                  icon: .symbol(symbol),
+                  selected: _filters.contains(label),
+                  onChanged: (on) => setState(
+                    () => on ? _filters.add(label) : _filters.remove(label),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -502,7 +584,7 @@ class InputDemo extends StatefulWidget {
 class _InputDemoState extends State<InputDemo> {
   final _search = GlassTextFieldController();
   String _query = '';
-  DateTime _date = DateTime.now();
+  DateTime _date = .now();
   int _size = 1;
   Color _accent = Colors.indigo;
 
@@ -538,7 +620,7 @@ class _InputDemoState extends State<InputDemo> {
             children: [
               GlassTextField(
                 placeholder: 'Email',
-                keyboardType: GlassKeyboardType.email,
+                keyboardType: .email,
                 onSubmitted: (text) => report(context, text),
               ),
               const SizedBox(height: 10),
@@ -560,12 +642,12 @@ class _InputDemoState extends State<InputDemo> {
               GlassDatePicker(
                 label: 'Time',
                 value: _date,
-                mode: GlassDatePickerMode.time,
+                mode: .time,
                 onChanged: (d) => setState(() => _date = d),
               ),
               GlassDatePicker(
                 value: _date,
-                style: GlassDatePickerStyle.graphical,
+                style: .graphical,
                 onChanged: (d) => setState(() => _date = d),
               ),
             ],
@@ -574,12 +656,12 @@ class _InputDemoState extends State<InputDemo> {
         DemoTile(
           name: 'GlassWheelPicker',
           child: GlassWheelPicker(
-            items: const [
-              NativeItem(title: 'Small'),
-              NativeItem(title: 'Medium'),
-              NativeItem(title: 'Large'),
-              NativeItem(title: 'Extra Large'),
-            ],
+            items: NativeItem.texts([
+              'Small',
+              'Medium',
+              'Large',
+              'Extra Large',
+            ]),
             selectedIndex: _size,
             onChanged: (i) => setState(() => _size = i),
           ),
@@ -632,18 +714,50 @@ class _ProgressMediaDemoState extends State<ProgressMediaDemo> {
               GlassProgressIndicator(value: _progress, label: 'Uploading'),
               const SizedBox(height: 12),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                mainAxisAlignment: .spaceEvenly,
                 children: [
-                  GlassProgressIndicator(
-                    value: _progress,
-                    style: GlassProgressStyle.circular,
-                  ),
+                  GlassProgressIndicator(value: _progress, style: .circular),
                   const GlassProgressIndicator(),
                 ],
               ),
               GlassSlider(
                 value: _progress,
                 onChanged: (v) => setState(() => _progress = v),
+              ),
+            ],
+          ),
+        ),
+        DemoTile(
+          name: 'GlassGauge',
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: .spaceEvenly,
+                children: [
+                  GlassGauge(
+                    value: _progress * 100,
+                    max: 100,
+                    label: 'Battery',
+                    valueLabel: '${(_progress * 100).round()}%',
+                  ),
+                  GlassGauge(
+                    value: _progress * 40,
+                    max: 40,
+                    label: 'Temperature',
+                    valueLabel: '${(_progress * 40).round()}°',
+                    minLabel: '0',
+                    maxLabel: '40',
+                    nativeStyle: const NativeStyle(tintColor: Colors.orange),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              GlassGauge(
+                value: _progress,
+                style: .linear,
+                label: 'Storage',
+                minLabel: '0 GB',
+                maxLabel: '128 GB',
               ),
             ],
           ),
@@ -697,12 +811,31 @@ class PresentersDemo extends StatelessWidget {
                 title: 'Delete photo?',
                 message: 'This photo will be deleted from all your devices.',
                 actions: const [
-                  NativeItem(title: 'Delete', role: NativeItemRole.destructive),
-                  NativeItem(title: 'Cancel', role: NativeItemRole.cancel),
+                  NativeItem(title: 'Delete', role: .destructive),
+                  NativeItem(title: 'Cancel', role: .cancel),
                 ],
                 context: context,
               );
               if (id != null && context.mounted) report(context, id);
+            },
+          ),
+        ),
+        DemoTile(
+          name: 'NativeDialog.confirm',
+          child: GlassButton(
+            label: 'Log out…',
+            width: 220,
+            onPressed: () async {
+              final yes = await NativeDialog.confirm(
+                title: 'Log out?',
+                message: 'You can log back in at any time.',
+                confirmLabel: 'Log out',
+                destructive: true,
+                context: context,
+              );
+              if (context.mounted) {
+                report(context, yes ? 'Logged out' : 'Stayed');
+              }
             },
           ),
         ),
@@ -715,12 +848,9 @@ class PresentersDemo extends StatelessWidget {
               final id = await NativeDialog.actionSheet(
                 title: 'You have unsaved changes',
                 actions: const [
-                  NativeItem(
-                    title: 'Discard',
-                    role: NativeItemRole.destructive,
-                  ),
+                  NativeItem(title: 'Discard', role: .destructive),
                   NativeItem(title: 'Save Draft'),
-                  NativeItem(title: 'Cancel', role: NativeItemRole.cancel),
+                  NativeItem(title: 'Cancel', role: .cancel),
                 ],
                 context: context,
               );
@@ -755,8 +885,8 @@ class PresentersDemo extends StatelessWidget {
                 title: 'Share to',
                 message: 'Choose where to send the photo.',
                 items: const [
-                  NativeItem.symbol('Messages', 'message.fill'),
-                  NativeItem.symbol('Mail', 'envelope.fill'),
+                  .symbol('Messages', 'message.fill'),
+                  .symbol('Mail', 'envelope.fill'),
                   NativeItem(
                     title: 'AirDrop',
                     subtitle: 'Nearby devices',
@@ -782,10 +912,82 @@ class PresentersDemo extends StatelessWidget {
           ),
         ),
         DemoTile(
+          name: 'NativeToast.success · error · info',
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: .center,
+            children: [
+              GlassButton(
+                label: 'Success',
+                width: 110,
+                onPressed: () => NativeToast.success('Saved', context: context),
+              ),
+              GlassButton(
+                label: 'Error',
+                width: 110,
+                onPressed: () => NativeToast.error(
+                  'No internet connection',
+                  context: context,
+                ),
+              ),
+              GlassButton(
+                label: 'Info',
+                width: 110,
+                onPressed: () =>
+                    NativeToast.info('Pull down to refresh', context: context),
+              ),
+            ],
+          ),
+        ),
+        DemoTile(
+          name: 'NativeDatePicker.show',
+          child: GlassButton(
+            label: 'Pick a date…',
+            icon: const .symbol('calendar'),
+            width: 220,
+            onPressed: () async {
+              final date = await NativeDatePicker.show(
+                title: 'Remind me',
+                mode: .dateAndTime,
+                firstDate: .now(),
+                context: context,
+              );
+              if (date != null && context.mounted) {
+                report(
+                  context,
+                  MaterialLocalizations.of(context).formatMediumDate(date),
+                );
+              }
+            },
+          ),
+        ),
+        DemoTile(
+          name: 'NativeColorPicker.show',
+          child: GlassButton(
+            label: 'Pick a color…',
+            icon: const .symbol('paintpalette'),
+            width: 220,
+            onPressed: () async {
+              final color = await NativeColorPicker.show(
+                initialColor: Colors.indigo,
+                title: 'Accent color',
+                context: context,
+              );
+              if (color != null && context.mounted) {
+                report(
+                  context,
+                  '#${color.toARGB32().toRadixString(16).toUpperCase()}',
+                );
+              }
+            },
+          ),
+        ),
+        DemoTile(
           name: 'NativeShare.share',
           child: GlassButton(
             label: 'Share link',
-            icon: const NativeImage.symbol('square.and.arrow.up'),
+            icon: const .symbol('square.and.arrow.up'),
             width: 220,
             onPressed: () => NativeShare.share(
               text: 'glassy_ui_ios',

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:glassy_ui_ios/glassy_ui_ios.dart';
 
 /// Background choices offered by the customize panel.
@@ -10,9 +10,9 @@ class Customization {
     this.title = '',
     this.symbol = '',
     this.tint,
-    this.background = BackgroundChoice.backdrop,
+    this.background = .backdrop,
     this.cornerRadius,
-    this.glass = NativeGlass.regular,
+    this.glass = .regular,
     this.colorScheme,
     this.fontDesign,
   });
@@ -51,18 +51,16 @@ class Customization {
   NativeComponentConfig toConfig() {
     return NativeComponentConfig(
       title: title.isEmpty ? null : title,
-      image: symbol.isEmpty ? null : NativeImage.symbol(symbol),
+      image: symbol.isEmpty ? null : .symbol(symbol),
       style: NativeStyle(
         tintColor: tint,
         cornerRadius: cornerRadius,
         glass: glass,
         colorScheme: colorScheme,
         fontDesign: fontDesign,
-        showBackdrop: background == BackgroundChoice.backdrop,
-        backgroundColor: background == BackgroundChoice.solid
-            ? const Color(0xFF0F766E)
-            : null,
-        backgroundGradient: background == BackgroundChoice.gradient
+        showBackdrop: background == .backdrop,
+        backgroundColor: background == .solid ? const Color(0xFF0F766E) : null,
+        backgroundGradient: background == .gradient
             ? const [Color(0xFF0EA5E9), Color(0xFF6366F1), Color(0xFFEC4899)]
             : null,
       ),
@@ -109,7 +107,7 @@ class _CustomizePanelState extends State<CustomizePanel> {
     return SafeArea(
       child: ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        padding: const .fromLTRB(20, 8, 20, 20),
         children: [
           Text('Customize from Dart', style: theme.textTheme.titleLarge),
           const SizedBox(height: 4),
@@ -239,7 +237,7 @@ class _CustomizePanelState extends State<CustomizePanel> {
   }
 
   Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 8),
+    padding: const .only(top: 18, bottom: 8),
     child: Text(text, style: Theme.of(context).textTheme.labelLarge),
   );
 }

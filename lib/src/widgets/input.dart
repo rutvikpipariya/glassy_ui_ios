@@ -1,12 +1,16 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import '../native_component.dart';
+import '../native_pickers.dart';
 import 'glassy_view.dart';
 
 /// Commands for a [GlassTextField] or [GlassSearchBar].
 class GlassTextFieldController {
+  /// Creates a controller; pass it to one text field or search bar.
+  GlassTextFieldController();
+
   NativeComponentController? _native;
   final _fallback = TextEditingController();
   final _focus = FocusNode();
@@ -76,7 +80,8 @@ class GlassTextField extends StatefulWidget {
     this.controller,
     this.obscureText = false,
     this.multiline = false,
-    this.keyboardType = GlassKeyboardType.text,
+    this.keyboardType = .text,
+    this.enabled = true,
     this.width,
     this.height,
     this.style,
@@ -107,6 +112,9 @@ class GlassTextField extends StatefulWidget {
   /// Keyboard layout.
   final GlassKeyboardType keyboardType;
 
+  /// Whether the field can be edited; disabled fields are dimmed.
+  final bool enabled;
+
   /// Width of the native view; defaults to the available width.
   final double? width;
 
@@ -124,8 +132,9 @@ class GlassTextField extends StatefulWidget {
 }
 
 class _GlassTextFieldState extends State<GlassTextField> {
-  late final _ownController =
-      widget.controller == null ? GlassTextFieldController() : null;
+  late final _ownController = widget.controller == null
+      ? GlassTextFieldController()
+      : null;
 
   GlassTextFieldController get _controller =>
       widget.controller ?? _ownController!;
@@ -149,21 +158,24 @@ class _GlassTextFieldState extends State<GlassTextField> {
       gestureRecognizers: widget.multiline ? allGestures : const {},
       width: widget.width,
       height: widget.height ?? (widget.multiline ? 120 : 52),
+      fitWidth: 260,
+      enabled: widget.enabled,
       style: widget.style,
-      fallback: widget.fallback ??
+      fallback:
+          widget.fallback ??
           TextField(
             controller: _controller._fallback,
             focusNode: _controller._focus,
+            enabled: widget.enabled,
             obscureText: widget.obscureText,
             maxLines: widget.multiline ? null : 1,
             minLines: widget.multiline ? 3 : null,
             keyboardType: switch (widget.keyboardType) {
-              GlassKeyboardType.email => TextInputType.emailAddress,
-              GlassKeyboardType.number =>
-                const TextInputType.numberWithOptions(decimal: true),
-              GlassKeyboardType.phone => TextInputType.phone,
-              GlassKeyboardType.url => TextInputType.url,
-              GlassKeyboardType.text =>
+              .email => TextInputType.emailAddress,
+              .number => const TextInputType.numberWithOptions(decimal: true),
+              .phone => TextInputType.phone,
+              .url => TextInputType.url,
+              .text =>
                 widget.multiline ? TextInputType.multiline : TextInputType.text,
             },
             decoration: InputDecoration(
@@ -184,8 +196,8 @@ class _GlassTextFieldState extends State<GlassTextField> {
       ),
       onCreated: (native) => _controller._native = native,
       onEvent: (event) {
-        final text = event.value as String? ?? '';
-        if (event.name == 'change') widget.onChanged?.call(text);
+        final text = event.stringValue ?? '';
+        if (event.isChange) widget.onChanged?.call(text);
         if (event.name == 'submit') widget.onSubmitted?.call(text);
       },
     );
@@ -244,8 +256,9 @@ class GlassSearchBar extends StatefulWidget {
 }
 
 class _GlassSearchBarState extends State<GlassSearchBar> {
-  late final _ownController =
-      widget.controller == null ? GlassTextFieldController() : null;
+  late final _ownController = widget.controller == null
+      ? GlassTextFieldController()
+      : null;
 
   GlassTextFieldController get _controller =>
       widget.controller ?? _ownController!;
@@ -261,9 +274,11 @@ class _GlassSearchBarState extends State<GlassSearchBar> {
     return GlassyView(
       id: 'glassy-search-bar',
       width: widget.width,
+      fitWidth: 260,
       height: widget.height,
       style: widget.style,
-      fallback: widget.fallback ??
+      fallback:
+          widget.fallback ??
           SearchBar(
             controller: _controller._fallback,
             focusNode: _controller._focus,
@@ -275,8 +290,8 @@ class _GlassSearchBarState extends State<GlassSearchBar> {
       config: NativeComponentConfig(placeholder: widget.placeholder),
       onCreated: (native) => _controller._native = native,
       onEvent: (event) {
-        final text = event.value as String? ?? '';
-        if (event.name == 'change') widget.onChanged?.call(text);
+        final text = event.stringValue ?? '';
+        if (event.isChange) widget.onChanged?.call(text);
         if (event.name == 'submit') widget.onSubmitted?.call(text);
       },
     );
@@ -323,8 +338,8 @@ class GlassDatePicker extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
-    this.mode = GlassDatePickerMode.date,
-    this.style = GlassDatePickerStyle.compact,
+    this.mode = .date,
+    this.style = .compact,
     this.label,
     this.firstDate,
     this.lastDate,
@@ -337,8 +352,8 @@ class GlassDatePicker extends StatelessWidget {
   /// Selected date.
   final DateTime value;
 
-  /// Called with the new date.
-  final ValueChanged<DateTime> onChanged;
+  /// Called with the new date; `null` disables it.
+  final ValueChanged<DateTime>? onChanged;
 
   /// Date, time or both.
   final GlassDatePickerMode mode;
@@ -371,14 +386,16 @@ class GlassDatePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassyView(
       id: 'glassy-date-picker',
-      gestureRecognizers:
-          style == GlassDatePickerStyle.compact ? const {} : allGestures,
+      enabled: onChanged != null,
+      fitWidth: style == .compact ? textWidth(context, label) + 160 : 320,
+      gestureRecognizers: style == .compact ? const {} : allGestures,
       width: width,
-      height: height ??
+      height:
+          height ??
           switch (style) {
-            GlassDatePickerStyle.compact => 44,
-            GlassDatePickerStyle.wheel => 216,
-            GlassDatePickerStyle.graphical => 380,
+            .compact => 44,
+            .wheel => 216,
+            .graphical => 380,
           },
       style: nativeStyle,
       fallback: fallback ?? _MaterialDateButton(picker: this),
@@ -393,9 +410,9 @@ class GlassDatePicker extends StatelessWidget {
         },
       ),
       onEvent: (event) {
-        if (event.name != 'change' || event.value is! String) return;
-        final date = DateTime.tryParse(event.value as String);
-        if (date != null) onChanged(date.toLocal());
+        if (event.dateValue case final date? when event.isChange) {
+          onChanged?.call(date);
+        }
       },
     );
   }
@@ -412,36 +429,27 @@ class _MaterialDateButton extends StatelessWidget {
     final value = picker.value;
     final time = TimeOfDay.fromDateTime(value);
     final text = switch (picker.mode) {
-      GlassDatePickerMode.date => localizations.formatMediumDate(value),
-      GlassDatePickerMode.time => localizations.formatTimeOfDay(time),
-      GlassDatePickerMode.dateAndTime =>
+      .date => localizations.formatMediumDate(value),
+      .time => localizations.formatTimeOfDay(time),
+      .dateAndTime =>
         '${localizations.formatMediumDate(value)} ${localizations.formatTimeOfDay(time)}',
     };
 
     Future<void> pick() async {
-      var result = value;
-      if (picker.mode != GlassDatePickerMode.time) {
-        final date = await showDatePicker(
-          context: context,
-          initialDate: value,
-          firstDate: picker.firstDate ?? DateTime(1900),
-          lastDate: picker.lastDate ?? DateTime(2100),
-        );
-        if (date == null) return;
-        result =
-            DateTime(date.year, date.month, date.day, value.hour, value.minute);
-      }
-      if (picker.mode != GlassDatePickerMode.date && context.mounted) {
-        final picked =
-            await showTimePicker(context: context, initialTime: time);
-        if (picked == null) return;
-        result = DateTime(
-            result.year, result.month, result.day, picked.hour, picked.minute);
-      }
-      picker.onChanged(result);
+      final result = await showMaterialDateTime(
+        context,
+        initial: value,
+        mode: picker.mode,
+        firstDate: picker.firstDate,
+        lastDate: picker.lastDate,
+      );
+      if (result != null) picker.onChanged?.call(result);
     }
 
-    final button = OutlinedButton(onPressed: pick, child: Text(text));
+    final button = OutlinedButton(
+      onPressed: picker.onChanged == null ? null : pick,
+      child: Text(text),
+    );
     if (picker.label == null) return button;
     return Row(children: [Text(picker.label!), const Spacer(), button]);
   }
@@ -475,8 +483,8 @@ class GlassWheelPicker extends StatelessWidget {
   /// Index of the selected option.
   final int selectedIndex;
 
-  /// Called with the index of the option the wheel settles on.
-  final ValueChanged<int> onChanged;
+  /// Called with the index of the option the wheel settles on; `null` disables it.
+  final ValueChanged<int>? onChanged;
 
   /// Width of the native view; defaults to the available width.
   final double? width;
@@ -492,22 +500,26 @@ class GlassWheelPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    debugCheckIndex('GlassWheelPicker', selectedIndex, items.length);
     return GlassyView(
       id: 'glassy-wheel-picker',
       gestureRecognizers: allGestures,
       width: width,
       height: height,
+      enabled: onChanged != null,
       style: style,
-      fallback: fallback ??
+      fallback:
+          fallback ??
           SizedBox(
             height: height,
             child: CupertinoPicker(
               itemExtent: 36,
-              scrollController:
-                  FixedExtentScrollController(initialItem: selectedIndex),
+              scrollController: FixedExtentScrollController(
+                initialItem: selectedIndex,
+              ),
               onSelectedItemChanged: onChanged,
               children: [
-                for (final item in items) Center(child: Text(item.title))
+                for (final item in items) Center(child: Text(item.title)),
               ],
             ),
           ),
@@ -517,7 +529,7 @@ class GlassWheelPicker extends StatelessWidget {
       ),
       onEvent: (event) {
         final index = indexOf(event);
-        if (event.name == 'change' && index != null) onChanged(index);
+        if (event.isChange && index != null) onChanged?.call(index);
       },
     );
   }
@@ -550,8 +562,8 @@ class GlassColorPicker extends StatelessWidget {
   /// Selected color.
   final Color value;
 
-  /// Called with the new color.
-  final ValueChanged<Color> onChanged;
+  /// Called with the new color; `null` disables it.
+  final ValueChanged<Color>? onChanged;
 
   /// Text in front of the color well (the row then fills the width).
   final String? label;
@@ -578,18 +590,63 @@ class GlassColorPicker extends StatelessWidget {
       id: 'glassy-color-picker',
       width: width ?? (label == null ? 44 : null),
       height: height,
+      fitWidth: textWidth(context, label) + 60,
+      enabled: onChanged != null,
       style: style,
-      fallback: fallback,
+      fallback: fallback ?? _MaterialColorButton(picker: this),
       config: NativeComponentConfig(
         title: label,
         value: value,
         extra: {'supportsOpacity': supportsOpacity},
       ),
       onEvent: (event) {
-        if (event.name == 'change') {
-          onChanged(Color((event.value as num).toInt()));
+        if (event.intValue case final argb? when event.isChange) {
+          onChanged?.call(Color(argb));
         }
       },
     );
+  }
+}
+
+class _MaterialColorButton extends StatelessWidget {
+  const _MaterialColorButton({required this.picker});
+
+  final GlassColorPicker picker;
+
+  @override
+  Widget build(BuildContext context) {
+    final onChanged = picker.onChanged;
+    Future<void> pick() async {
+      final color = await showDialog<Color>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(picker.label ?? 'Color'),
+          content: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final color in [
+                ...Colors.primaries,
+                Colors.grey,
+                Colors.black,
+              ])
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.pop(context, color),
+                  child: CircleAvatar(backgroundColor: color, radius: 18),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (color != null) onChanged?.call(color);
+    }
+
+    final swatch = IconButton(
+      onPressed: onChanged == null ? null : pick,
+      icon: CircleAvatar(backgroundColor: picker.value, radius: 14),
+    );
+    if (picker.label == null) return swatch;
+    return Row(children: [Text(picker.label!), const Spacer(), swatch]);
   }
 }

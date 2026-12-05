@@ -1,3 +1,68 @@
+## 0.4.0
+
+**Breaking:** needs Flutter 3.47+ and Dart 3.13+. Apps on older Flutter
+versions can stay on `glassy_ui_ios: ^0.3.1`.
+
+### Easier to use, everywhere
+
+* **Sizes are automatic.** Widgets with no `width` in a `Row` fit their
+  text, and widgets with no `height` in a `Column` or `ListView` use a
+  default, instead of crashing. `NativeComponent` uses 400 points inside a
+  `Column` or `ListView`. A debug-console tip explains how to choose a size.
+  `GlassMenuButton` now fits its title (it was a fixed 220 points).
+* **`null` disables a control**, like Flutter's own buttons: `onPressed`
+  on `GlassButton`, `GlassIconButton` and `GlassImageButton`, `onChanged`
+  on every control and picker, and `onSelected` on `GlassMenuButton`. The
+  native control is dimmed. `GlassTextField` gets `enabled`.
+* **`GlassTheme`** sets the default `NativeStyle` (tint, glass, fonts…) of
+  every `Glass…` widget and `NativeComponent` below it. A widget's own
+  `style` still wins. `NativeStyle.merge` combines two styles.
+* **Android works out of the box.** `GlassTabBar` (`NavigationBar` with
+  badges), `GlassToolbar`, `GlassIconButton`, `GlassFloatingActionButton`
+  (with an actions menu), `GlassAvatarButton`, `GlassImageButton` and
+  `GlassColorPicker` now have default Material fallbacks; before, they
+  showed nothing. SF Symbols are swapped for matching Material icons
+  (`materialIcon`, `materialImage`).
+* **Typed events:** `NativeEvent.boolValue`, `doubleValue`, `intValue`,
+  `stringValue`, `dateValue`, `mapValue`, `listValue`, and `isTap`,
+  `isChange`, `isSelect`.
+* **`NativeItem.texts(['Day', 'Week'])`** makes plain items in one line.
+  `NativeItem.icon` and `NativeImage.symbolName` / `assetPath` / `bytes`
+  read an item's or image's contents.
+* **Clear messages for common mistakes** in debug mode: a `selectedIndex`
+  outside the items, empty items, `min` not below `max`, and dialogs,
+  sheets or toasts called without `context:` off iOS.
+* Off iOS, a `NativeComponent` without a `fallback` names itself and says
+  how to add one.
+
+### New
+
+* New one-call presenters:
+  * `NativeDialog.confirm`: a yes/no alert that returns `true` or `false`.
+  * `NativeToast.success`, `NativeToast.error` and `NativeToast.info`:
+    ready-made toasts with the right icon and color.
+  * `NativeDatePicker.show`: a native date and/or time picker in a sheet
+    (calendar or wheels) with Cancel and Done. Falls back to the Material
+    pickers.
+  * `NativeColorPicker.show`: the system color picker
+    (`UIColorPickerViewController`).
+* `NativeShare.share` can share local files with `files:`.
+* New widgets:
+  * `GlassChip`: a selectable glass capsule for filters and tags. Its width
+    fits the label. Falls back to `FilterChip`.
+  * `GlassGauge`: a native SwiftUI gauge (ring or bar) for levels, scores
+    and capacity. Falls back to Material progress indicators.
+* Uses the new `material_ui` and `cupertino_ui` packages instead of the
+  deprecated `package:flutter/material.dart` and `cupertino.dart` imports.
+  The pub.dev static analysis score goes from 40/50 to 50/50.
+* Code uses Dart dot shorthands (`.center` instead of
+  `MainAxisAlignment.center`), applied with the `dot_shorthand` tool.
+* README for beginners: a 5-minute "Start here" guide, a "Which one do I
+  need?" table, a glossary, and a Troubleshooting section.
+* `GlassTextFieldController` constructor is documented, so the public API
+  is 100% documented.
+* Example app: the Widgets tab shows the new widgets and presenters.
+
 ## 0.3.1
 
 * README: a **Widget examples** section with copy-paste code for every

@@ -31,9 +31,12 @@ Open one component directly with `flutter run --dart-define=COMPONENT=glass-morp
 ## Before opening a pull request
 
 ```sh
+dart run dot_shorthand --fix lib test example/lib example/test
 dart format lib example/lib
 flutter analyze
 (cd example && flutter analyze)
 ```
+
+Import `package:material_ui/material_ui.dart` (and `package:cupertino_ui/cupertino_ui.dart`), not the deprecated `package:flutter/material.dart`.
 
 Glass APIs need an `if #available(iOS 26, *)` path and an iOS 17–18 fallback. Use the helpers in `Styling/Glass.swift`.

@@ -14,10 +14,12 @@
 <h3 align="center">Real SwiftUI &amp; UIKit components in your Flutter app.<br>Apple's Liquid Glass on iOS 26, automatic fallbacks on iOS 17–18.</h3>
 
 <p align="center">
+  <a href="#start-here-your-first-glass-button-in-5-minutes">Start here</a> ·
   <a href="#installation">Installation</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#widget-examples">Widget examples</a> ·
   <a href="#component-gallery">All 90 components</a> ·
+  <a href="#troubleshooting">Troubleshooting</a> ·
   <a href="#faq">FAQ</a>
 </p>
 
@@ -62,15 +64,159 @@ Flutter draws every pixel itself, so Cupertino-style widgets can only *imitate* 
 - **Two-way communication**: every interaction comes back to Dart as a `NativeEvent`, and Dart drives components with `trigger()`, `reset()` and custom commands.
 - **Extensible**: register your own SwiftUI views and use them from Dart.
 - **Copy-paste examples**: every component comes with ready-to-use Dart code in the example app.
+- **Beginner friendly**: a [5-minute guide](#start-here-your-first-glass-button-in-5-minutes), one-call helpers like `NativeDialog.confirm` and `NativeToast.error`, and a [troubleshooting](#troubleshooting) table.
 - **Fully documented**: every public API has dartdoc, including each component's config fields, commands and events.
 - **Swift Package Manager** and a privacy manifest are included.
+
+## Start here: your first glass button in 5 minutes
+
+New to Flutter or to this package? Follow these steps in order. You only need a Mac with Xcode and Flutter installed.
+
+**1. Add the package.** Open a terminal in your Flutter project folder and run:
+
+```sh
+flutter pub add glassy_ui_ios
+```
+
+**2. Turn on Swift Package Manager.** Open `pubspec.yaml` and add these lines at the bottom (the `flutter:` line probably already exists; put `config:` under it):
+
+```yaml
+flutter:
+  config:
+    enable-swift-package-manager: true
+```
+
+**3. Set the minimum iOS version to 17.** Open `ios/Runner.xcworkspace` in Xcode, click **Runner** → **General** → **Minimum Deployments**, and choose **17.0**.
+
+**4. Use a widget.** Replace `lib/main.dart` with this and press **Run** with an iPhone simulator selected:
+
+```dart
+import 'package:material_ui/material_ui.dart';
+import 'package:glassy_ui_ios/glassy_ui_ios.dart';
+
+void main() => runApp(const MyApp());
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(home: HomePage());
+  }
+}
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: GlassButton(
+          label: 'Say hello',
+          prominent: true,
+          width: 200,
+          onPressed: () => NativeToast.success('Hello from iOS!', context: context),
+        ),
+      ),
+    );
+  }
+}
+```
+
+That's it. Tap the button and a real iOS toast slides in. On iOS 26 the button is made of Liquid Glass; on iOS 17–18 it uses the classic iOS look. On Android the same code shows a normal Material button and a snack bar, so your app never crashes.
+
+**Words you'll see in this README**
+
+| Word | Meaning |
+| --- | --- |
+| **Liquid Glass** | Apple's see-through, light-bending design from iOS 26. This package draws it with Apple's own code. |
+| **SF Symbol** | One of Apple's free built-in icons, used by name: `NativeImage.symbol('heart.fill')`. Browse them in Apple's free [SF Symbols app](https://developer.apple.com/sf-symbols/). |
+| **Fallback** | What is shown on Android, web or desktop instead of the iOS control. Every widget has a sensible default, and you can pass your own `fallback:`. |
+| **Platform view** | A real iOS view placed inside your Flutter screen. That's how the controls stay 100% native. |
+| **`context:`** | Pass your widget's `BuildContext` to dialogs, sheets and toasts so they follow your app's light/dark mode and work on Android too. |
+
+### Which one do I need?
+
+| I want to… | Use |
+| --- | --- |
+| Show a button | [`GlassButton`](#glassbutton), or [`GlassIconButton`](#glassiconbutton) for just an icon |
+| Ask "Are you sure?" | [`NativeDialog.confirm`](#nativedialogconfirm), which gives `true` or `false` |
+| Show a short message that disappears | [`NativeToast.success`, `.error` or `.info`](#nativetoastsuccess--error--info) |
+| Let the user pick from a list | [`NativeSheet.show`](#nativesheetshow), [`NativeDialog.actionSheet`](#nativedialogactionsheet) or [`GlassMenuButton`](#glassmenubutton) |
+| Ask the user to type something | [`NativeDialog.prompt`](#nativedialogprompt) or [`GlassTextField`](#glasstextfield) |
+| Pick a date or time | [`NativeDatePicker.show`](#nativedatepickershow) (pop-up) or [`GlassDatePicker`](#glassdatepicker) (on the page) |
+| Pick a color | [`NativeColorPicker.show`](#nativecolorpickershow) (pop-up) or [`GlassColorPicker`](#glasscolorpicker) (on the page) |
+| An on/off setting | [`GlassSwitch`](#glassswitch) or [`GlassCheckbox`](#glasscheckbox) |
+| Filters or tags you can turn on and off | [`GlassChip`](#glasschip) |
+| Choose between a few options | [`GlassSegmentedControl`](#glasssegmentedcontrol) |
+| Choose a number | [`GlassStepper`](#glassstepper) or [`GlassSlider`](#glassslider) |
+| Show progress or loading | [`GlassProgressIndicator`](#glassprogressindicator) |
+| Show a level, score or battery | [`GlassGauge`](#glassgauge) |
+| Bottom tab bar | [`GlassTabBar`](#glasstabbar) |
+| Share text, a link or a file | [`NativeShare.share`](#nativeshareshare) |
+| A complete, ready-made iOS screen | [`NativeComponent`](#component-gallery), with 90 to choose from |
+
+### Five things that work the same for every widget
+
+Learn these once and you know the whole library.
+
+**1. Sizes are automatic.** Every widget has a sensible height. In a `Column` it takes the full width; in a `Row` it fits its text. You only pass `width:` / `height:` when you want a different size. If a widget ever has no room to measure, it picks a default and prints a tip in the debug console instead of crashing.
+
+```dart
+Row(
+  children: [
+    GlassButton(label: 'Cancel', onPressed: cancel),
+    GlassButton(label: 'Save', prominent: true, onPressed: save),
+  ],
+)
+```
+
+**2. `null` turns a control off**, exactly like Flutter's own buttons. The native control is dimmed and ignores touches.
+
+```dart
+GlassButton(
+  label: 'Continue',
+  onPressed: formIsValid ? submit : null, // disabled until the form is valid
+)
+GlassSwitch(value: wifi, onChanged: null) // read-only switch
+```
+
+**3. Style everything once with `GlassTheme`.** Without it, widgets already use your app's `Theme` color and light/dark mode.
+
+```dart
+MaterialApp(
+  builder: (context, child) => GlassTheme(
+    style: const NativeStyle(
+      tintColor: Colors.teal,
+      fontDesign: NativeFontDesign.rounded,
+    ),
+    child: child!,
+  ),
+  home: const HomePage(),
+)
+```
+
+A widget's own `style:` still wins, so you can change one button without touching the rest.
+
+**4. Lists of options are one line.** `NativeItem.texts` turns titles into items. Use `NativeItem.symbol` when you want icons.
+
+```dart
+GlassSegmentedControl(
+  items: NativeItem.texts(['Day', 'Week', 'Month']),
+  selectedIndex: range,
+  onChanged: (i) => setState(() => range = i),
+)
+```
+
+**5. Android just works.** Every widget shows its Material version on Android, web and desktop: `GlassTabBar` becomes a `NavigationBar`, `GlassSwitch` a `Switch`, and so on, with SF Symbols swapped for matching Material icons. Pass `context:` to dialogs, sheets, toasts and pickers so they can show their Material version too. Want something else? Every widget takes a `fallback:`.
 
 ## Requirements
 
 | | Minimum |
 | --- | --- |
 | iOS | 17.0 (Liquid Glass needs iOS 26) |
-| Flutter | 3.27 |
+| Flutter | 3.47 (Dart 3.13) |
 | Xcode | 26 (to compile the Liquid Glass APIs) |
 | Integration | Swift Package Manager |
 
@@ -84,7 +230,7 @@ or add it to `pubspec.yaml` yourself:
 
 ```yaml
 dependencies:
-  glassy_ui_ios: ^0.3.1
+  glassy_ui_ios: ^0.4.0
 ```
 
 This plugin is distributed with **Swift Package Manager**, so turn it on for your app in `pubspec.yaml`:
@@ -122,7 +268,7 @@ SizedBox(
 );
 ```
 
-`NativeComponent` sizes itself to its parent, like any platform view. Give it bounded constraints: an `Expanded`, a `SizedBox`, or a full page.
+`NativeComponent` fills the space its parent gives it. Inside a `Column` or `ListView` it is 400 points tall; wrap it in a `SizedBox` or `Expanded` to choose.
 
 ### Glass widgets
 
@@ -144,7 +290,7 @@ Scaffold(
     padding: const EdgeInsets.all(16),
     children: [
       GlassSegmentedControl(
-        items: const [NativeItem(title: 'Day'), NativeItem(title: 'Week')],
+        items: NativeItem.texts(['Day', 'Week']),
         selectedIndex: range,
         onChanged: (i) => setState(() => range = i),
       ),
@@ -156,8 +302,7 @@ Scaffold(
       GlassSlider(value: volume, onChanged: (v) => setState(() => volume = v)),
       GlassMenuButton(
         title: 'Choose an option',
-        width: 260,
-        items: const [NativeItem(title: 'Option 1'), NativeItem(title: 'Option 2')],
+        items: NativeItem.texts(['Option 1', 'Option 2']),
         onSelected: (id) => NativeDialog.alert(title: 'Selected', message: id),
       ),
     ],
@@ -178,22 +323,25 @@ Scaffold(
 | Navigation | `GlassTabBar` (also `expandable`), `GlassToolbar`, `GlassBackButton`, `GlassCloseButton` |
 | Buttons | `GlassButton`, `GlassIconButton`, `GlassFloatingActionButton` (expands into actions), `GlassAvatarButton`, `GlassImageButton` |
 | Menus | `GlassMenuButton` (submenus, overflow), `GlassPopupButton` |
-| Controls | `GlassSegmentedControl`, `GlassSwitch`, `GlassStepper`, `GlassSlider`, `GlassPageIndicator`, `GlassCheckbox` |
+| Controls | `GlassSegmentedControl`, `GlassSwitch`, `GlassStepper`, `GlassSlider`, `GlassPageIndicator`, `GlassCheckbox`, `GlassChip` |
 | Input | `GlassTextField` (secure, multiline, keyboards), `GlassSearchBar`, `GlassDatePicker` (compact, wheel, calendar), `GlassWheelPicker`, `GlassColorPicker` |
-| Progress & media | `GlassProgressIndicator` (bar, ring, spinner), `GlassPlayPauseButton`, `GlassMediaControls` |
+| Progress & media | `GlassProgressIndicator` (bar, ring, spinner), `GlassGauge` (ring or bar), `GlassPlayPauseButton`, `GlassMediaControls` |
 
 Native UI that appears over the app is one call. Each returns what the user chose:
 
 | Call | Native UI |
 | --- | --- |
+| `NativeDialog.confirm` | Yes/no alert that returns `true` or `false` |
 | `NativeDialog.alert` / `.actionSheet` / `.prompt` | `UIAlertController`, with a text field for `prompt` |
 | `NativeSheet.show` | Sheet with medium / large detents listing options |
-| `NativeToast.show` | Glass toast at the top or bottom; touches pass through |
-| `NativeShare.share` | `UIActivityViewController` |
+| `NativeToast.show` / `.success` / `.error` / `.info` | Glass toast at the top or bottom; touches pass through |
+| `NativeDatePicker.show` | Calendar or wheels in a sheet with Cancel and Done |
+| `NativeColorPicker.show` | The system color picker (`UIColorPickerViewController`) |
+| `NativeShare.share` | `UIActivityViewController` for text, links and files |
 
-**On Android and other platforms** most widgets fall back to their Material equivalent (`Switch`, `Slider`, `SegmentedButton`, `TextField`, `MenuAnchor`…), and every widget takes a `fallback` to show your own instead. Pass `context:` to the dialog, sheet and toast calls to get Material dialogs, bottom sheets and snack bars there; this also makes the iOS versions follow your app's light/dark theme.
+**On Android and other platforms** every widget falls back to its Material equivalent (`NavigationBar`, `Switch`, `Slider`, `SegmentedButton`, `TextField`, `MenuAnchor`, `FloatingActionButton`…), and every widget takes a `fallback` to show your own instead. Pass `context:` to the dialog, sheet and toast calls to get Material dialogs, bottom sheets and snack bars there; this also makes the iOS versions follow your app's light/dark theme.
 
-Each widget is a platform view, which takes every touch inside its bounds, so give it the size it needs (`width` / `height`). Inside scroll views the widgets only claim taps, so drags still scroll the page; sliders also claim horizontal drags, and wheels and calendars claim all drags.
+Each widget is a platform view, which takes every touch inside its bounds. Inside scroll views the widgets only claim taps, so drags still scroll the page; sliders also claim horizontal drags, and wheels and calendars claim all drags.
 
 Copy-paste code for each one is in [Widget examples](#widget-examples) below; the [example app](example) shows them all on its **Widgets** tab ([`example/lib/widgets_gallery.dart`](example/lib/widgets_gallery.dart)).
 
@@ -235,10 +383,10 @@ Copy-paste examples for every `Glass…` widget and native presenter, grouped li
 - [Navigation](#navigation): [tab bar](#glasstabbar) · [toolbar](#glasstoolbar) · [back & close](#glassbackbutton--glassclosebutton)
 - [Buttons](#buttons): [button](#glassbutton) · [icon button](#glassiconbutton) · [floating action button](#glassfloatingactionbutton) · [avatar](#glassavatarbutton) · [image button](#glassimagebutton)
 - [Menus](#menus): [menu button](#glassmenubutton) · [pop-up button](#glasspopupbutton)
-- [Controls](#controls): [segmented control](#glasssegmentedcontrol) · [switch](#glassswitch) · [stepper](#glassstepper) · [slider](#glassslider) · [page indicator](#glasspageindicator) · [checkbox](#glasscheckbox)
+- [Controls](#controls): [segmented control](#glasssegmentedcontrol) · [switch](#glassswitch) · [stepper](#glassstepper) · [slider](#glassslider) · [page indicator](#glasspageindicator) · [checkbox](#glasscheckbox) · [chip](#glasschip)
 - [Input & pickers](#input--pickers): [search bar](#glasssearchbar) · [text field](#glasstextfield) · [date picker](#glassdatepicker) · [wheel picker](#glasswheelpicker) · [color picker](#glasscolorpicker)
-- [Progress & media](#progress--media): [progress](#glassprogressindicator) · [play / pause](#glassplaypausebutton) · [media controls](#glassmediacontrols)
-- [Alerts, sheets & toasts](#alerts-sheets--toasts): [alert](#nativedialogalert) · [action sheet](#nativedialogactionsheet) · [prompt](#nativedialogprompt) · [sheet](#nativesheetshow) · [toast](#nativetoastshow) · [share](#nativeshareshare)
+- [Progress & media](#progress--media): [progress](#glassprogressindicator) · [gauge](#glassgauge) · [play / pause](#glassplaypausebutton) · [media controls](#glassmediacontrols)
+- [Alerts, sheets & toasts](#alerts-sheets--toasts): [confirm](#nativedialogconfirm) · [alert](#nativedialogalert) · [action sheet](#nativedialogactionsheet) · [prompt](#nativedialogprompt) · [sheet](#nativesheetshow) · [toast](#nativetoastshow) · [success / error / info toast](#nativetoastsuccess--error--info) · [date picker](#nativedatepickershow) · [color picker](#nativecolorpickershow) · [share](#nativeshareshare)
 - [Full screen example](#full-screen-example)
 
 ### Navigation
@@ -263,19 +411,11 @@ Scaffold(
     selectedIndex: tab,
     onChanged: (i) => setState(() => tab = i),
     expandable: false, // true: only the selected tab shows its title
-    fallback: NavigationBar(
-      selectedIndex: tab,
-      onDestinationSelected: (i) => setState(() => tab = i),
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-        NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
-        NavigationDestination(icon: Icon(Icons.inbox), label: 'Inbox'),
-        NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
-      ],
-    ),
   ),
 );
 ```
+
+On Android it automatically becomes a Material `NavigationBar` with the same tabs, icons and badges.
 
 Placed anywhere other than the bottom of the screen, pass `safeArea: false`.
 
@@ -285,7 +425,6 @@ A glass capsule of buttons. Items with an icon show the icon; the destructive ro
 
 ```dart
 GlassToolbar(
-  width: 240,
   items: const [
     NativeItem.symbol('Share', 'square.and.arrow.up'),
     NativeItem.symbol('Favorite', 'heart'),
@@ -333,7 +472,6 @@ GlassIconButton(
   icon: const NativeImage.symbol('person.crop.circle'),
   semanticLabel: 'Profile',
   onPressed: () {},
-  fallback: IconButton(icon: const Icon(Icons.person), onPressed: () {}),
 )
 
 GlassIconButton(
@@ -356,10 +494,6 @@ Scaffold(
       NativeItem.symbol('Reminder', 'checklist'),
     ],
     onActionSelected: (index) => debugPrint('Create $index'),
-    fallback: FloatingActionButton(
-      onPressed: () {},
-      child: const Icon(Icons.add),
-    ),
   ),
 );
 ```
@@ -442,7 +576,6 @@ A menu that shows an alert for the chosen option:
 ```dart
 GlassMenuButton(
   title: 'Choose an option',
-  width: 260,
   items: const [
     NativeItem(title: 'Option 1'),
     NativeItem(title: 'Option 2'),
@@ -568,6 +701,21 @@ GlassCheckbox(
 )
 ```
 
+#### `GlassChip`
+
+A capsule you tap to turn on and off, for filters and tags. Its width fits the label.
+
+```dart
+bool vegan = false;
+
+GlassChip(
+  label: 'Vegan',
+  icon: const NativeImage.symbol('leaf'), // optional
+  selected: vegan,
+  onChanged: (v) => setState(() => vegan = v),
+)
+```
+
 ### Input & pickers
 
 #### `GlassSearchBar`
@@ -657,7 +805,6 @@ GlassColorPicker(
   value: accent,
   supportsOpacity: false,
   onChanged: (c) => setState(() => accent = c),
-  fallback: const Text('Colour picker is available on iOS'),
 )
 ```
 
@@ -676,6 +823,32 @@ GlassProgressIndicator(
 )
 
 const GlassProgressIndicator() // no value: spinner
+```
+
+#### `GlassGauge`
+
+Shows where a value sits in a range: battery, score, temperature, storage.
+
+```dart
+GlassGauge(value: 72, max: 100, valueLabel: '72%') // ring
+
+GlassGauge(
+  value: 21,
+  min: 0,
+  max: 40,
+  valueLabel: '21°',
+  minLabel: '0',
+  maxLabel: '40',
+  nativeStyle: const NativeStyle(tintColor: Colors.orange),
+)
+
+GlassGauge(
+  value: 0.4,
+  style: GlassGaugeStyle.linear, // bar
+  label: 'Storage',
+  minLabel: '0 GB',
+  maxLabel: '128 GB',
+)
 ```
 
 #### `GlassPlayPauseButton`
@@ -703,6 +876,21 @@ GlassMediaControls(
 ### Alerts, sheets & toasts
 
 Pass `context:` so the iOS UI follows your app's light/dark theme and other platforms get the Material equivalent.
+
+#### `NativeDialog.confirm`
+
+The easiest way to ask "Are you sure?". Returns `true` only when the user taps the confirm button.
+
+```dart
+final yes = await NativeDialog.confirm(
+  title: 'Log out?',
+  message: 'You can log back in at any time.',
+  confirmLabel: 'Log out',
+  destructive: true, // red button, for actions that can't be undone
+  context: context,
+);
+if (yes) logOut();
+```
 
 #### `NativeDialog.alert`
 
@@ -784,15 +972,58 @@ NativeToast.show(
 );
 ```
 
+#### `NativeToast.success` · `.error` · `.info`
+
+Ready-made toasts with the right icon and color, so you only write the message.
+
+```dart
+NativeToast.success('Saved', context: context);                   // green check
+NativeToast.error('No internet connection', context: context);    // red cross
+NativeToast.info('Pull down to refresh', context: context);       // blue "i"
+```
+
+#### `NativeDatePicker.show`
+
+Opens a native date and/or time picker in a sheet. Returns the chosen `DateTime`, or `null` when cancelled.
+
+```dart
+final date = await NativeDatePicker.show(
+  title: 'Remind me',
+  initialDate: DateTime.now(),
+  mode: GlassDatePickerMode.dateAndTime, // .date, .time or .dateAndTime
+  firstDate: DateTime.now(),             // optional limits
+  context: context,
+);
+if (date != null) setReminder(date);
+```
+
+Use `style: NativeDatePickerStyle.wheel` for spinning wheels instead of a calendar.
+
+#### `NativeColorPicker.show`
+
+Opens the system color picker (grid, spectrum, sliders and eyedropper). Returns the selected `Color` when the picker is closed. On platforms other than iOS it returns `null`.
+
+```dart
+final color = await NativeColorPicker.show(
+  initialColor: Colors.indigo,
+  title: 'Accent color',
+  supportsOpacity: false,
+  context: context,
+);
+if (color != null) setState(() => accent = color);
+```
+
 #### `NativeShare.share`
 
-Returns whether the user completed a share.
+Returns whether the user completed a share. Share text, a link, files, or any mix.
 
 ```dart
 await NativeShare.share(
   text: 'Check out glassy_ui_ios',
   url: 'https://pub.dev/packages/glassy_ui_ios',
 );
+
+await NativeShare.share(files: [invoice.path]); // absolute file paths
 ```
 
 ### Full screen example
@@ -800,7 +1031,7 @@ await NativeShare.share(
 A complete app using the tab bar, an app bar button, a menu and an alert:
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:glassy_ui_ios/glassy_ui_ios.dart';
 
 void main() => runApp(const MaterialApp(home: HomePage()));
@@ -823,8 +1054,7 @@ class _HomePageState extends State<HomePage> {
         onProfile: () => setState(() => tab = 1),
         child: GlassMenuButton(
           title: 'Choose an option',
-          width: 260,
-          items: const [NativeItem(title: 'Option 1'), NativeItem(title: 'Option 2')],
+          items: NativeItem.texts(['Option 1', 'Option 2']),
           onSelected: (option) => NativeDialog.alert(
             title: 'Selected',
             message: 'You selected $option',
@@ -845,14 +1075,6 @@ class _HomePageState extends State<HomePage> {
         ],
         selectedIndex: tab,
         onChanged: (i) => setState(() => tab = i),
-        fallback: NavigationBar(
-          selectedIndex: tab,
-          onDestinationSelected: (i) => setState(() => tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
-          ],
-        ),
       ),
     );
   }
@@ -871,13 +1093,11 @@ class _Page extends StatelessWidget {
       appBar: AppBar(
         title: Text(title),
         actions: [
-          if (onProfile != null)
-            GlassIconButton(
-              icon: const NativeImage.symbol('person.crop.circle'),
-              semanticLabel: 'Profile',
-              onPressed: onProfile!,
-              fallback: IconButton(icon: const Icon(Icons.person), onPressed: onProfile),
-            ),
+          GlassIconButton(
+            icon: const NativeImage.symbol('person.crop.circle'),
+            semanticLabel: 'Profile',
+            onPressed: onProfile, // null on the Profile page: dimmed
+          ),
           const SizedBox(width: 8),
         ],
       ),
@@ -945,6 +1165,22 @@ NativeComponentConfig(image: const NativeImage.asset('assets/album.jpg'));
 | `tap` / `action` | A button or action was pressed |
 | `presented` / `dismissed` | A sheet or overlay appeared or disappeared |
 | `complete` | A progress indicator finished |
+
+Read the value without casting, using the typed getters. Each returns `null` when the value has another type:
+
+```dart
+NativeComponent(
+  type: NativeComponentType.toggle,
+  onEvent: (event) {
+    if (event.isChange) {
+      final change = event.mapValue; // {id: 'Wi-Fi', on: true}
+      debugPrint('${change?['id']} is now ${change?['on']}');
+    }
+  },
+)
+// Also: doubleValue, intValue, stringValue, dateValue, mapValue, listValue,
+// and isTap, isChange, isSelect.
+```
 
 ## Custom native components
 
@@ -1092,6 +1328,21 @@ The [example app](example) contains all 90 components, a live **Customize** pane
 - iOS only. On other platforms `NativeComponent` shows its `fallback` widget.
 - Picture-in-picture and camera controls are UI only: no video asset and no camera session are used. `MPVolumeView` renders only on physical devices.
 - Every component is a platform view, so prefer a few large components per screen over many small ones.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `MissingPluginException` | Stop the app completely and run it again (hot reload doesn't load new plugins). If it continues, run `flutter clean` and then `flutter run`. |
+| "requires minimum platform version 17.0 for the iOS platform, but this target supports 15.0" | Set **Minimum Deployments** to **17.0** (see [Installation](#installation)) and in your `Podfile` if you have one. |
+| "This plugin requires Swift Package Manager" or the plugin isn't found | Add `enable-swift-package-manager: true` under `flutter: config:` in `pubspec.yaml`, then `flutter clean`. |
+| `flutter pub get` says the SDK version is too old | This version needs Flutter 3.47 or newer. Run `flutter upgrade`, or use `glassy_ui_ios: ^0.3.1` on older Flutter versions. |
+| A widget is too small, too wide or cut off | Set `width:` / `height:`, or wrap it in `Expanded` / `SizedBox`. The debug console prints a tip when a widget had to guess its size. |
+| A widget doesn't react to taps | Check its callback isn't `null`: `onPressed: null` and `onChanged: null` disable a control on purpose. |
+| No glass effect, just a plain look | Liquid Glass needs **iOS 26** and **Xcode 26**. On iOS 17–18 you get the classic iOS look; that's expected. |
+| Dialogs or toasts don't match dark mode | Pass `context: context` to them. |
+| Nothing happens on Android | Dialogs, sheets and toasts need `context:` to show their Material version on Android. |
+| I can't scroll the page over a widget | Wheels and calendars keep drags for themselves, as on iOS. Leave some space around them to scroll. |
 
 ## FAQ
 

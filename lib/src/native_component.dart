@@ -7,14 +7,18 @@ import 'package:flutter/widgets.dart';
 
 import 'component_type.dart';
 import 'config.dart';
+import 'glass_theme.dart';
 
 /// A callback delivered from the native component.
 @immutable
 class NativeEvent {
   /// Creates an event. [time] defaults to now.
-  NativeEvent(
-      {required this.component, required this.name, this.value, DateTime? time})
-      : time = time ?? DateTime.now();
+  NativeEvent({
+    required this.component,
+    required this.name,
+    this.value,
+    DateTime? time,
+  }) : time = time ?? DateTime.now();
 
   /// Component id that emitted the event.
   final String component;
@@ -27,6 +31,43 @@ class NativeEvent {
 
   /// When the event arrived in Dart.
   final DateTime time;
+
+  /// [value] as a `bool`, or `null` if it is not one. Switches, checkboxes
+  /// and toggles send `change(bool)`.
+  bool? get boolValue => value is bool ? value as bool : null;
+
+  /// [value] as a `double`, or `null` if it is not a number. Sliders,
+  /// steppers and progress send `change(double)`.
+  double? get doubleValue => value is num ? (value as num).toDouble() : null;
+
+  /// [value] as an `int`, or `null` if it is not a number.
+  int? get intValue => value is num ? (value as num).toInt() : null;
+
+  /// [value] as a `String`, or `null` if it is not one. Menus, tabs and
+  /// pickers send the chosen item id.
+  String? get stringValue => value is String ? value as String : null;
+
+  /// [value] as a `DateTime` (local time), or `null` if it is not a date.
+  /// Date pickers send ISO-8601 text.
+  DateTime? get dateValue =>
+      value is String ? DateTime.tryParse(value as String)?.toLocal() : null;
+
+  /// [value] as a map, or `null` if it is not one.
+  Map<String, Object?>? get mapValue =>
+      value is Map ? Map<String, Object?>.from(value as Map) : null;
+
+  /// [value] as a list, or `null` if it is not one.
+  List<Object?>? get listValue =>
+      value is List ? List<Object?>.from(value as List) : null;
+
+  /// Whether this is a `tap` event (buttons, rows, toolbar items).
+  bool get isTap => name == 'tap';
+
+  /// Whether this is a `change` event (controls and pickers).
+  bool get isChange => name == 'change';
+
+  /// Whether this is a `select` event (menus, lists).
+  bool get isSelect => name == 'select';
 
   @override
   String toString() => 'NativeEvent($component.$name: $value)';
@@ -91,6 +132,10 @@ class NativeComponentController {
 /// ```
 ///
 /// Changing [config] updates the native view in place, without recreating it.
+///
+/// It fills the space its parent gives it. Inside a `Column` or `ListView`,
+/// which allow any height, it uses 400 points; wrap it in a `SizedBox` or
+/// `Expanded` to choose. A [GlassTheme] above it supplies default styling.
 class NativeComponent extends StatefulWidget {
   /// Shows a built-in component.
   NativeComponent({
@@ -143,14 +188,10 @@ class NativeComponent extends StatefulWidget {
 
 class _NativeComponentState extends State<NativeComponent> {
   NativeComponentController? _controller;
-
-  @override
-  void didUpdateWidget(NativeComponent oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.config, widget.config)) {
-      _controller?.update(widget.config);
-    }
-  }
+  NativeComponentConfig? _source;
+  NativeStyle? _theme;
+  NativeComponentConfig? _sent;
+  bool _hinted = false;
 
   @override
   void dispose() {
@@ -159,8 +200,9 @@ class _NativeComponentState extends State<NativeComponent> {
   }
 
   void _onPlatformViewCreated(int id) {
-    final controller =
-        NativeComponentController._(MethodChannel('glassy_ui_ios/view_$id'));
+    final controller = NativeComponentController._(
+      MethodChannel('glassy_ui_ios/view_$id'),
+    );
     controller._channel.setMethodCallHandler((call) async {
       if (call.method != 'onEvent') return;
       final args = Map<String, Object?>.from(call.arguments as Map);
@@ -176,21 +218,69 @@ class _NativeComponentState extends State<NativeComponent> {
     widget.onCreated?.call(controller);
   }
 
+  NativeComponentConfig _themed(BuildContext context) {
+    final theme = GlassTheme.of(context);
+    final sent = _sent;
+    if (sent != null &&
+        identical(widget.config, _source) &&
+        identical(theme, _theme)) {
+      return sent;
+    }
+    final config = theme == null
+        ? widget.config
+        : widget.config.copyWith(style: widget.config.style.merge(theme));
+    if (sent != null) _controller?.update(config);
+    _source = widget.config;
+    _theme = theme;
+    return _sent = config;
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (defaultTargetPlatform != TargetPlatform.iOS) {
+    if (defaultTargetPlatform != .iOS) {
       return widget.fallback ??
-          const Center(
-              child: Text('Native components are available on iOS only.'));
+          Center(
+            child: Padding(
+              padding: const .all(16),
+              child: Text(
+                '"${widget.componentId}" is an iOS component. '
+                'Pass fallback: to show something here on other platforms.',
+                textAlign: .center,
+              ),
+            ),
+          );
     }
+    final config = _themed(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final view = _platformView(config);
+        if (constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
+          return view;
+        }
+        if (kDebugMode && !_hinted) {
+          _hinted = true;
+          debugPrint(
+            'glassy_ui_ios: NativeComponent "${widget.componentId}" is inside '
+            'a widget that allows any size (Column, ListView, Row). Using '
+            '400 points. Wrap it in SizedBox(height: …) or Expanded to choose.',
+          );
+        }
+        return SizedBox(
+          width: constraints.hasBoundedWidth ? null : 400,
+          height: constraints.hasBoundedHeight ? null : 400,
+          child: view,
+        );
+      },
+    );
+  }
+
+  Widget _platformView(NativeComponentConfig config) {
     return UiKitView(
       viewType: NativeComponent.viewType,
-      creationParams: {
-        'id': widget.componentId,
-        'config': widget.config.toMap()
-      },
+      creationParams: {'id': widget.componentId, 'config': config.toMap()},
       creationParamsCodec: const StandardMessageCodec(),
-      gestureRecognizers: widget.gestureRecognizers ??
+      gestureRecognizers:
+          widget.gestureRecognizers ??
           <Factory<OneSequenceGestureRecognizer>>{
             Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
           },

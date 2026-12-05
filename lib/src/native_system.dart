@@ -59,7 +59,7 @@ abstract final class NativeSystem {
 
   /// Returns `null` on platforms other than iOS.
   static Future<NativeSystemInfo?> info() async {
-    if (defaultTargetPlatform != TargetPlatform.iOS) return null;
+    if (defaultTargetPlatform != .iOS) return null;
     final map = await _channel.invokeMapMethod<String, Object?>('getInfo');
     if (map == null) return null;
     return NativeSystemInfo(
@@ -72,8 +72,8 @@ abstract final class NativeSystem {
   }
 
   /// Plays native haptic feedback.
-  static Future<void> haptic([NativeHaptic style = NativeHaptic.light]) async {
-    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+  static Future<void> haptic([NativeHaptic style = .light]) async {
+    if (defaultTargetPlatform != .iOS) return;
     await _channel.invokeMethod<void>('haptic', style.name);
   }
 }

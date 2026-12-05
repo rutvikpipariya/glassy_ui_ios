@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:glassy_ui_ios/glassy_ui_ios.dart';
 
@@ -38,15 +38,15 @@ class CodeSheet extends StatelessWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: .stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
+              padding: const .fromLTRB(20, 0, 12, 8),
               child: Row(
                 children: [
                   Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: .start,
                       children: [
                         Text(type.title, style: theme.textTheme.titleMedium),
                         Text(
@@ -71,16 +71,16 @@ class CodeSheet extends StatelessWidget {
             ),
             Expanded(
               child: Container(
-                margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                margin: const .fromLTRB(12, 0, 12, 12),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: .circular(16),
                 ),
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  scrollDirection: Axis.vertical,
+                  padding: const .all(16),
+                  scrollDirection: .vertical,
                   child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                    scrollDirection: .horizontal,
                     child: SelectableText(
                       code,
                       style: const TextStyle(

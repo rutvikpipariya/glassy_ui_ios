@@ -1,11 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import 'glassy_view.dart';
+import 'material_fallback.dart';
 
 /// A glass button with a label and/or icon.
 ///
-/// Falls back to a Material `FilledButton` (prominent) or `OutlinedButton`.
+/// Set [onPressed] to `null` to disable it. Falls back to a Material
+/// `FilledButton` (prominent) or `OutlinedButton`.
 ///
 /// ```dart
 /// GlassButton(
@@ -30,8 +32,8 @@ class GlassButton extends StatelessWidget {
     this.fallback,
   }) : assert(label != null || icon != null);
 
-  /// Called when the button is tapped.
-  final VoidCallback onPressed;
+  /// Called when the button is tapped; `null` disables the button.
+  final VoidCallback? onPressed;
 
   /// Button text.
   final String? label;
@@ -45,7 +47,8 @@ class GlassButton extends StatelessWidget {
   /// Native control size; defaults to regular.
   final NativeControlSize? size;
 
-  /// Width of the native view; defaults to the available width.
+  /// Width of the native view; defaults to the available width, or to fit
+  /// the label inside a `Row`.
   final double? width;
 
   /// Height of the native view.
@@ -59,29 +62,44 @@ class GlassButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(label ?? '');
+    final child = icon == null
+        ? Text(label ?? '')
+        : label == null
+        ? materialImage(icon, size: 20)
+        : Row(
+            mainAxisSize: .min,
+            children: [
+              materialImage(icon, size: 18),
+              const SizedBox(width: 8),
+              Text(label!),
+            ],
+          );
     return GlassyView(
       id: 'glassy-button',
       width: width,
       height: height,
+      fitWidth: textWidth(context, label) + (icon == null ? 40 : 66),
+      enabled: onPressed != null,
       style: (style ?? const NativeStyle()).copyWith(controlSize: size),
-      fallback: fallback ??
+      fallback:
+          fallback ??
           (prominent
-              ? FilledButton(onPressed: onPressed, child: text)
-              : OutlinedButton(onPressed: onPressed, child: text)),
+              ? FilledButton(onPressed: onPressed, child: child)
+              : OutlinedButton(onPressed: onPressed, child: child)),
       config: NativeComponentConfig(
         title: label,
         image: icon,
         extra: {'prominent': prominent},
       ),
       onEvent: (event) {
-        if (event.name == 'tap') onPressed();
+        if (event.isTap) onPressed?.call();
       },
     );
   }
 }
 
-/// A circular glass icon button, e.g. for `AppBar.actions`.
+/// A circular glass icon button, e.g. for `AppBar.actions`. Set [onPressed]
+/// to `null` to disable it. Falls back to a Material `IconButton`.
 ///
 /// ```dart
 /// GlassIconButton(
@@ -107,10 +125,10 @@ class GlassIconButton extends StatelessWidget {
   /// Icon, usually an SF Symbol.
   final NativeImage icon;
 
-  /// Called when the button is tapped.
-  final VoidCallback onPressed;
+  /// Called when the button is tapped; `null` disables the button.
+  final VoidCallback? onPressed;
 
-  /// VoiceOver label.
+  /// VoiceOver label (and tooltip on other platforms).
   final String? semanticLabel;
 
   /// Width and height of the tappable area.
@@ -125,17 +143,31 @@ class GlassIconButton extends StatelessWidget {
   /// Appearance. Tint and color scheme default to the app's [Theme].
   final NativeStyle? style;
 
-  /// Shown on platforms other than iOS, e.g. an `IconButton`.
+  /// Shown on platforms other than iOS. Defaults to an `IconButton`.
   final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
+    final iconWidget = materialImage(icon, size: iconSize + 4);
     return GlassyView(
       id: 'glassy-icon-button',
       width: size,
       height: size,
+      enabled: onPressed != null,
       style: style,
-      fallback: fallback,
+      fallback:
+          fallback ??
+          (prominent
+              ? IconButton.filled(
+                  onPressed: onPressed,
+                  tooltip: semanticLabel,
+                  icon: iconWidget,
+                )
+              : IconButton(
+                  onPressed: onPressed,
+                  tooltip: semanticLabel,
+                  icon: iconWidget,
+                )),
       config: NativeComponentConfig(
         image: icon,
         extra: {
@@ -145,7 +177,7 @@ class GlassIconButton extends StatelessWidget {
         },
       ),
       onEvent: (event) {
-        if (event.name == 'tap') onPressed();
+        if (event.isTap) onPressed?.call();
       },
     );
   }
@@ -168,7 +200,7 @@ class GlassBackButton extends StatelessWidget {
     void back() =>
         onPressed != null ? onPressed!() : Navigator.maybePop(context);
     return GlassIconButton(
-      icon: const NativeImage.symbol('chevron.backward'),
+      icon: const .symbol('chevron.backward'),
       semanticLabel: 'Back',
       onPressed: back,
       style: style,
@@ -194,7 +226,7 @@ class GlassCloseButton extends StatelessWidget {
     void close() =>
         onPressed != null ? onPressed!() : Navigator.maybePop(context);
     return GlassIconButton(
-      icon: const NativeImage.symbol('xmark'),
+      icon: const .symbol('xmark'),
       semanticLabel: 'Close',
       onPressed: close,
       style: style,
@@ -221,7 +253,7 @@ class GlassFloatingActionButton extends StatefulWidget {
   /// Creates a glass floating action button.
   const GlassFloatingActionButton({
     super.key,
-    this.icon = const NativeImage.symbol('plus'),
+    this.icon = const .symbol('plus'),
     this.onPressed,
     this.actions = const [],
     this.onActionSelected,
@@ -248,7 +280,8 @@ class GlassFloatingActionButton extends StatefulWidget {
   /// Appearance. Tint and color scheme default to the app's [Theme].
   final NativeStyle? style;
 
-  /// Shown on platforms other than iOS, e.g. a `FloatingActionButton`.
+  /// Shown on platforms other than iOS. Defaults to a
+  /// `FloatingActionButton`, which opens a menu of [actions] if there are any.
   final Widget? fallback;
 
   @override
@@ -272,7 +305,7 @@ class _GlassFloatingActionButtonState extends State<GlassFloatingActionButton> {
           ? _buttonSize + widget.actions.length * _actionHeight
           : _buttonSize,
       style: widget.style,
-      fallback: widget.fallback,
+      fallback: widget.fallback ?? _materialFab(),
       config: NativeComponentConfig(
         title: widget.semanticLabel,
         image: widget.icon,
@@ -289,6 +322,37 @@ class _GlassFloatingActionButtonState extends State<GlassFloatingActionButton> {
             setState(() => _expanded = event.value == true);
         }
       },
+    );
+  }
+
+  Widget _materialFab() {
+    final icon = materialImage(widget.icon);
+    if (widget.actions.isEmpty) {
+      return FloatingActionButton(
+        onPressed: widget.onPressed,
+        tooltip: widget.semanticLabel,
+        child: icon,
+      );
+    }
+    return MenuAnchor(
+      menuChildren: [
+        for (var i = 0; i < widget.actions.length; i++)
+          MenuItemButton(
+            leadingIcon: widget.actions[i].icon == null
+                ? null
+                : materialImage(widget.actions[i].icon, size: 20),
+            onPressed: widget.actions[i].enabled
+                ? () => widget.onActionSelected?.call(i)
+                : null,
+            child: Text(widget.actions[i].title),
+          ),
+      ],
+      builder: (context, controller, _) => FloatingActionButton(
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+        tooltip: widget.semanticLabel,
+        child: icon,
+      ),
     );
   }
 }
@@ -337,21 +401,47 @@ class GlassAvatarButton extends StatelessWidget {
   /// Appearance. `tintColor` colors the gradient.
   final NativeStyle? style;
 
-  /// Shown on platforms other than iOS, e.g. a `CircleAvatar`.
+  /// Shown on platforms other than iOS. Defaults to a `CircleAvatar` that
+  /// opens a popup menu.
   final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
+    final photo = image?.assetPath != null || image?.bytes != null;
     return GlassyView(
       id: 'glassy-avatar-button',
       width: size,
       height: size,
       style: style,
-      fallback: fallback,
-      config:
-          NativeComponentConfig(title: initials, image: image, items: items),
+      fallback:
+          fallback ??
+          PopupMenuButton<String>(
+            onSelected: onSelected,
+            itemBuilder: (_) => [
+              for (final item in items)
+                PopupMenuItem(
+                  value: item.id ?? item.title,
+                  enabled: item.enabled,
+                  child: Text(item.title),
+                ),
+            ],
+            child: CircleAvatar(
+              radius: size / 2,
+              backgroundColor: style?.tintColor,
+              child: photo
+                  ? ClipOval(child: materialImage(image, size: size))
+                  : Text(initials ?? ''),
+            ),
+          ),
+      config: NativeComponentConfig(
+        title: initials,
+        image: image,
+        items: items,
+      ),
       onEvent: (event) {
-        if (event.name == 'select') onSelected(event.value as String);
+        if (event.stringValue case final id? when event.isSelect) {
+          onSelected(id);
+        }
       },
     );
   }
@@ -383,8 +473,8 @@ class GlassImageButton extends StatelessWidget {
   /// Artwork (`NativeImage.asset` / `.bytes`; a symbol draws a gradient tile).
   final NativeImage image;
 
-  /// Called when the tile is tapped.
-  final VoidCallback onPressed;
+  /// Called when the tile is tapped; `null` disables it.
+  final VoidCallback? onPressed;
 
   /// SF Symbol of the glass badge; `null` hides it.
   final String? badge;
@@ -404,25 +494,58 @@ class GlassImageButton extends StatelessWidget {
   /// Appearance. Tint and color scheme default to the app's [Theme].
   final NativeStyle? style;
 
-  /// Shown on platforms other than iOS.
+  /// Shown on platforms other than iOS. Defaults to a tappable rounded image.
   final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(cornerRadius);
     return GlassyView(
       id: 'glassy-image-button',
       width: width,
       height: height,
-      style:
-          (style ?? const NativeStyle()).copyWith(cornerRadius: cornerRadius),
-      fallback: fallback,
+      enabled: onPressed != null,
+      fallback:
+          fallback ??
+          Semantics(
+            button: true,
+            label: semanticLabel,
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: radius,
+              child: ClipRRect(
+                borderRadius: radius,
+                child: SizedBox(
+                  width: width,
+                  height: height,
+                  child: Stack(
+                    fit: .expand,
+                    children: [
+                      materialImage(image, size: width),
+                      if (badge != null)
+                        Center(
+                          child: CircleAvatar(
+                            backgroundColor: Colors.black38,
+                            foregroundColor: Colors.white,
+                            child: Icon(materialIcon(.symbol(badge!))),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      style: (style ?? const NativeStyle()).copyWith(
+        cornerRadius: cornerRadius,
+      ),
       config: NativeComponentConfig(
         title: semanticLabel,
         image: image,
         extra: {'badge': badge ?? ''},
       ),
       onEvent: (event) {
-        if (event.name == 'tap') onPressed();
+        if (event.isTap) onPressed?.call();
       },
     );
   }

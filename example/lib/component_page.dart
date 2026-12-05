@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:glassy_ui_ios/glassy_ui_ios.dart';
 
 import 'customize_panel.dart';
@@ -86,7 +86,7 @@ class _ComponentPageState extends State<ComponentPage> {
           Material(
             color: scheme.surfaceContainerHighest,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+              padding: const .fromLTRB(16, 8, 8, 8),
               child: Row(
                 children: [
                   Icon(
@@ -100,7 +100,7 @@ class _ComponentPageState extends State<ComponentPage> {
                       type.nativeApi,
                       style: Theme.of(context).textTheme.bodySmall,
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      overflow: .ellipsis,
                     ),
                   ),
                   if (type.triggerLabel != null)
@@ -157,15 +157,12 @@ class _EventLog extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: .min,
           children: [
             InkWell(
               onTap: onToggle,
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
+                padding: const .symmetric(horizontal: 16, vertical: 6),
                 child: Row(
                   children: [
                     Icon(
@@ -201,14 +198,14 @@ class _EventLog extends StatelessWidget {
                         ),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const .symmetric(horizontal: 16),
                         itemCount: events.length,
                         itemBuilder: (context, index) {
                           final event = events[index];
                           final time = TimeOfDay.fromDateTime(event.time)
                               .format(context);
                           return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            padding: const .symmetric(vertical: 2),
                             child: Text.rich(
                               TextSpan(
                                 children: [
@@ -221,7 +218,7 @@ class _EventLog extends StatelessWidget {
                                   TextSpan(
                                     text: event.name,
                                     style: TextStyle(
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: .w600,
                                       color: theme.colorScheme.primary,
                                     ),
                                   ),

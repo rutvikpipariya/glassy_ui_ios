@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:glassy_ui_ios/glassy_ui_ios.dart';
 
@@ -40,7 +40,7 @@ class NativeComponentsApp extends StatelessWidget {
       theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
       darkTheme: ThemeData(
         colorSchemeSeed: Colors.indigo,
-        brightness: Brightness.dark,
+        brightness: .dark,
         useMaterial3: true,
       ),
       home: const HomePage(),
@@ -69,8 +69,8 @@ class _HomePageState extends State<HomePage> {
       ),
       bottomNavigationBar: GlassTabBar(
         items: const [
-          NativeItem.symbol('Widgets', 'square.grid.2x2.fill'),
-          NativeItem.symbol('Catalog', 'books.vertical.fill'),
+          .symbol('Widgets', 'square.grid.2x2.fill'),
+          .symbol('Catalog', 'books.vertical.fill'),
         ],
         selectedIndex: _tab,
         onChanged: (i) => setState(() => _tab = i),
@@ -172,7 +172,7 @@ class _CatalogPageState extends State<CatalogPage> {
           SliverToBoxAdapter(child: _SystemBanner(info: _info)),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const .fromLTRB(16, 8, 16, 8),
               child: SearchBar(
                 hintText: 'Search components',
                 leading: const Icon(Icons.search),
@@ -201,7 +201,7 @@ class _CatalogPageState extends State<CatalogPage> {
     return [
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+          padding: const .fromLTRB(20, 20, 20, 6),
           child: Row(
             children: [
               Icon(
@@ -230,11 +230,7 @@ class _CatalogPageState extends State<CatalogPage> {
               ),
             ),
             title: Text(type.title),
-            subtitle: Text(
-              type.nativeApi,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            subtitle: Text(type.nativeApi, maxLines: 1, overflow: .ellipsis),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               NativeSystem.haptic();
@@ -258,7 +254,7 @@ class _SystemBanner extends StatelessWidget {
     final info = this.info;
     final glass = info?.liquidGlass ?? false;
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: const .symmetric(horizontal: 16),
       color: glass ? scheme.primaryContainer : scheme.secondaryContainer,
       child: ListTile(
         leading: Icon(glass ? Icons.blur_on : Icons.layers),

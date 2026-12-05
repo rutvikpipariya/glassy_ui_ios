@@ -196,3 +196,75 @@ struct GlassyCheckbox: NativeComponent {
     .seed($checked, from: config.bool(or: false))
   }
 }
+
+/// Selectable glass capsule for filters and tags.
+///
+/// - `title`: text; `image`: optional leading icon; `value`: selected
+/// - Selected chips use prominent glass; tapping toggles them
+/// - Events: `change(Bool)`
+struct GlassyChip: NativeComponent {
+  static let componentId = "glassy-chip"
+  @EnvironmentObject private var context: ComponentContext
+  @Environment(\.nativeConfig) private var config
+  @State private var selected = false
+
+  var body: some View {
+    Button {
+      withAnimation(.snappy) { selected.toggle() }
+      context.emit("change", selected)
+    } label: {
+      HStack(spacing: 6) {
+        if let image = config.image { NativeIcon(image) }
+        if let title = config.title { Text(title).lineLimit(1) }
+      }
+    }
+    .buttonBorderShape(.capsule)
+    .nativeButtonStyle(prominent: selected)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .seed($selected, from: config.bool(or: false))
+  }
+}
+
+/// Native SwiftUI gauge.
+///
+/// - `value`, `min`, `max` (default 0…1); `title`: label
+/// - `extra.style`: "circular" (default) | "linear"; `extra.valueLabel`:
+///   text in the middle of a circular gauge; `extra.minLabel`, `extra.maxLabel`
+struct GlassyGauge: NativeComponent {
+  static let componentId = "glassy-gauge"
+  @Environment(\.nativeConfig) private var config
+  @Environment(\.nativeStyle) private var style
+
+  var body: some View {
+    let range = config.range(or: 0...1)
+    let value = min(max(config.double(or: range.lowerBound), range.lowerBound), range.upperBound)
+    let minLabel = config.extra("minLabel", or: "")
+    let maxLabel = config.extra("maxLabel", or: "")
+    let linear = config.extra("style", or: "circular") == "linear"
+    let valueLabel = config.extra["valueLabel"]?.string
+      ?? (linear ? nil : value.formatted(.number.precision(.fractionLength(0...1))))
+    let gauge = Gauge(value: value, in: range) {
+      Text(config.title ?? "")
+    } currentValueLabel: {
+      if let valueLabel { Text(valueLabel) }
+    } minimumValueLabel: {
+      Text(minLabel)
+    } maximumValueLabel: {
+      Text(maxLabel)
+    }
+    .foregroundStyle(style.foreground ?? .primary)
+    .tint(style.tint ?? .accentColor)
+    .animation(.easeInOut, value: value)
+    Group {
+      if linear {
+        gauge.gaugeStyle(.linearCapacity)
+      } else if minLabel.isEmpty && maxLabel.isEmpty {
+        gauge.gaugeStyle(.accessoryCircularCapacity)
+      } else {
+        gauge.gaugeStyle(.accessoryCircular)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}

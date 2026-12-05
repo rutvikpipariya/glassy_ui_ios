@@ -114,6 +114,15 @@ class NativeImage {
   final String _type;
   final Object _value;
 
+  /// The SF Symbol name, or `null` for asset and byte images.
+  String? get symbolName => _type == 'symbol' ? _value as String : null;
+
+  /// The asset path, or `null` for symbol and byte images.
+  String? get assetPath => _type == 'asset' ? _value as String : null;
+
+  /// The image bytes, or `null` for symbol and asset images.
+  Uint8List? get bytes => _type == 'bytes' ? _value as Uint8List : null;
+
   /// Encodes the image for the platform channel.
   Map<String, Object?> toMap() => {'type': _type, 'value': _value};
 }
@@ -132,7 +141,7 @@ class NativeStyle {
     this.showBackdrop = true,
     this.surfaceColor,
     this.cornerRadius,
-    this.glass = NativeGlass.regular,
+    this.glass = .regular,
     this.glassTint,
     this.interactive = true,
     this.padding,
@@ -237,31 +246,60 @@ class NativeStyle {
     );
   }
 
+  /// Fills every field that is not set here from [fallback]: values given
+  /// here win. Used to apply a `GlassTheme` under a widget's own style.
+  NativeStyle merge(NativeStyle? fallback) {
+    if (fallback == null) return this;
+    const defaults = NativeStyle();
+    return NativeStyle(
+      tintColor: tintColor ?? fallback.tintColor,
+      foregroundColor: foregroundColor ?? fallback.foregroundColor,
+      backgroundColor: backgroundColor ?? fallback.backgroundColor,
+      backgroundGradient: backgroundGradient ?? fallback.backgroundGradient,
+      showBackdrop: showBackdrop != defaults.showBackdrop
+          ? showBackdrop
+          : fallback.showBackdrop,
+      surfaceColor: surfaceColor ?? fallback.surfaceColor,
+      cornerRadius: cornerRadius ?? fallback.cornerRadius,
+      glass: glass != defaults.glass ? glass : fallback.glass,
+      glassTint: glassTint ?? fallback.glassTint,
+      interactive: interactive != defaults.interactive
+          ? interactive
+          : fallback.interactive,
+      padding: padding ?? fallback.padding,
+      spacing: spacing ?? fallback.spacing,
+      fontSize: fontSize ?? fallback.fontSize,
+      fontWeight: fontWeight ?? fallback.fontWeight,
+      fontDesign: fontDesign ?? fallback.fontDesign,
+      colorScheme: colorScheme ?? fallback.colorScheme,
+      controlSize: controlSize ?? fallback.controlSize,
+    );
+  }
+
   /// Encodes this object for the platform channel.
   Map<String, Object?> toMap() => _compact({
-        'tintColor': tintColor?.toARGB32(),
-        'foregroundColor': foregroundColor?.toARGB32(),
-        'backgroundColor': backgroundColor?.toARGB32(),
-        'backgroundGradient':
-            backgroundGradient?.map((c) => c.toARGB32()).toList(),
-        'showBackdrop': showBackdrop,
-        'surfaceColor': surfaceColor?.toARGB32(),
-        'cornerRadius': cornerRadius,
-        'glass': glass.name,
-        'glassTint': glassTint?.toARGB32(),
-        'interactive': interactive,
-        'padding': padding,
-        'spacing': spacing,
-        'fontSize': fontSize,
-        'fontWeight': fontWeight?.name,
-        'fontDesign': switch (fontDesign) {
-          NativeFontDesign.standard => 'default',
-          final design? => design.name,
-          null => null,
-        },
-        'colorScheme': colorScheme?.name,
-        'controlSize': controlSize?.name,
-      });
+    'tintColor': tintColor?.toARGB32(),
+    'foregroundColor': foregroundColor?.toARGB32(),
+    'backgroundColor': backgroundColor?.toARGB32(),
+    'backgroundGradient': backgroundGradient?.map((c) => c.toARGB32()).toList(),
+    'showBackdrop': showBackdrop,
+    'surfaceColor': surfaceColor?.toARGB32(),
+    'cornerRadius': cornerRadius,
+    'glass': glass.name,
+    'glassTint': glassTint?.toARGB32(),
+    'interactive': interactive,
+    'padding': padding,
+    'spacing': spacing,
+    'fontSize': fontSize,
+    'fontWeight': fontWeight?.name,
+    'fontDesign': switch (fontDesign) {
+      .standard => 'default',
+      final design? => design.name,
+      null => null,
+    },
+    'colorScheme': colorScheme?.name,
+    'controlSize': controlSize?.name,
+  });
 }
 
 /// A generic entry: tab, menu action, segment, option, toolbar button or row.
@@ -275,7 +313,7 @@ class NativeItem {
     this.subtitle,
     this.image,
     this.symbol,
-    this.role = NativeItemRole.normal,
+    this.role = .normal,
     this.badge,
     this.selected = false,
     this.enabled = true,
@@ -288,15 +326,33 @@ class NativeItem {
     String this.symbol, {
     this.id,
     this.subtitle,
-    this.role = NativeItemRole.normal,
+    this.role = .normal,
     this.badge,
     this.selected = false,
     this.enabled = true,
     this.children = const [],
   }) : image = null;
 
+  /// Plain text items, one per title: the quickest way to fill a segmented
+  /// control, pop-up button, wheel picker or menu.
+  ///
+  /// ```dart
+  /// GlassSegmentedControl(
+  ///   items: NativeItem.texts(['Day', 'Week', 'Month']),
+  ///   selectedIndex: range,
+  ///   onChanged: (i) => setState(() => range = i),
+  /// )
+  /// ```
+  static List<NativeItem> texts(List<String> titles) => [
+    for (final title in titles) NativeItem(title: title),
+  ];
+
   /// Identifier sent back in events. Defaults to [title].
   final String? id;
+
+  /// The item's icon: [image], or [symbol] as an SF Symbol.
+  NativeImage? get icon =>
+      image ?? (symbol == null ? null : NativeImage.symbol(symbol!));
 
   /// Visible title.
   final String title;
@@ -327,19 +383,18 @@ class NativeItem {
 
   /// Encodes this object for the platform channel.
   Map<String, Object?> toMap() => _compact({
-        'id': id,
-        'title': title,
-        'subtitle': subtitle,
-        'image':
-            (image ?? (symbol == null ? null : NativeImage.symbol(symbol!)))
-                ?.toMap(),
-        'role': role == NativeItemRole.normal ? null : role.name,
-        'badge': badge,
-        'selected': selected ? true : null,
-        'enabled': enabled ? null : false,
-        'children':
-            children.isEmpty ? null : children.map((c) => c.toMap()).toList(),
-      });
+    'id': id,
+    'title': title,
+    'subtitle': subtitle,
+    'image': icon?.toMap(),
+    'role': role == .normal ? null : role.name,
+    'badge': badge,
+    'selected': selected ? true : null,
+    'enabled': enabled ? null : false,
+    'children': children.isEmpty
+        ? null
+        : children.map((c) => c.toMap()).toList(),
+  });
 }
 
 /// Content and appearance of a native component.
@@ -441,34 +496,33 @@ class NativeComponentConfig {
 
   /// Encodes this object for the platform channel.
   Map<String, Object?> toMap() => _compact({
-        'title': title,
-        'subtitle': subtitle,
-        'message': message,
-        'placeholder': placeholder,
-        'image': image?.toMap(),
-        'items': items?.map((i) => i.toMap()).toList(),
-        'value': encodeNativeValue(value),
-        'min': min,
-        'max': max,
-        'step': step,
-        'enabled': enabled,
-        'extra': extra.isEmpty
-            ? null
-            : extra.map((k, v) => MapEntry(k, encodeNativeValue(v))),
-        'style': style.toMap(),
-      });
+    'title': title,
+    'subtitle': subtitle,
+    'message': message,
+    'placeholder': placeholder,
+    'image': image?.toMap(),
+    'items': items?.map((i) => i.toMap()).toList(),
+    'value': encodeNativeValue(value),
+    'min': min,
+    'max': max,
+    'step': step,
+    'enabled': enabled,
+    'extra': extra.isEmpty
+        ? null
+        : extra.map((k, v) => MapEntry(k, encodeNativeValue(v))),
+    'style': style.toMap(),
+  });
 }
 
 /// Converts Dart values into codec-friendly ones (`DateTime`, `Color`, enums).
 Object? encodeNativeValue(Object? value) => switch (value) {
-      DateTime() => value.toUtc().toIso8601String(),
-      Color() => value.toARGB32(),
-      Enum() => value.name,
-      List() => value.map(encodeNativeValue).toList(),
-      Map() =>
-        value.map((k, v) => MapEntry(k.toString(), encodeNativeValue(v))),
-      _ => value,
-    };
+  DateTime() => value.toUtc().toIso8601String(),
+  Color() => value.toARGB32(),
+  Enum() => value.name,
+  List() => value.map(encodeNativeValue).toList(),
+  Map() => value.map((k, v) => MapEntry(k.toString(), encodeNativeValue(v))),
+  _ => value,
+};
 
 Map<String, Object?> _compact(Map<String, Object?> map) =>
     map..removeWhere((_, value) => value == null);
