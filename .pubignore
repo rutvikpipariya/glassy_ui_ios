@@ -26,3 +26,6 @@ example/ios/.symlinks/
 example/ios/Pods/
 example/ios/Runner.xcworkspace/xcuserdata/
 example/ios/Runner.xcodeproj/xcuserdata/
+
+# Tests for the Android code removed in 0.6.0 (now in glassy_ui_android).
+test/android_glass_test.dart

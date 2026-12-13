@@ -1,3 +1,49 @@
+## 0.6.1
+
+Documentation only. No code changes: `lib/` and the native iOS code are the
+same as in 0.6.0 and 0.4.0.
+
+* Adds the missing 0.5.0 and 0.6.0 entries below.
+* The README install line now shows the current version (it still said
+  `^0.4.0`).
+* Points to [`glassy_ui_android`](https://pub.dev/packages/glassy_ui_android)
+  for Liquid Glass on Android. Both packages can be imported in the same
+  file and need the same Flutter, Dart and `cupertino_ui` versions.
+* No longer ships a test file for the Android code removed in 0.6.0.
+
+## 0.6.0
+
+**Breaking for 0.5.0 users only.** Liquid Glass on Android moved out of this
+package into [`glassy_ui_android`](https://pub.dev/packages/glassy_ui_android).
+This version is the same as 0.4.0.
+
+* Removes `GlassTheme.liquidGlassOnAndroid` and
+  `GlassTheme.liquidGlassOnAndroidOf`. On Android every `Glass…` widget shows
+  its Material version again, as in 0.4.0.
+* `GlassTheme.style` is required again, as in 0.4.0.
+* Removes the `cupertino_icons` dependency added in 0.5.0.
+* Apps that never used 0.5.0 see no change. Apps on 0.5.0 that set
+  `liquidGlassOnAndroid: true` can stay on `^0.5.0`, or move to 0.6.x and use
+  `glassy_ui_android` for their Android screens.
+
+## 0.5.0
+
+### Liquid Glass on Android (opt-in)
+
+* `GlassTheme(liquidGlassOnAndroid: true)` draws every `Glass…` widget and
+  the `NativeDialog`, `NativeSheet`, `NativeToast` and `NativeDatePicker`
+  presenters as Liquid Glass on Android, using a fragment shader, with the
+  same code as on iOS. Tab bar with badges, buttons, menus, controls, text
+  fields, pickers, alerts, action sheets, sheets and toasts are all covered.
+* Off by default: apps that do not set it see no change on Android.
+* iOS is unchanged.
+* Falls back to the Material versions where Impeller is not available.
+  A widget's own `fallback` still wins.
+* `GlassTheme.style` is now optional, so `GlassTheme` can be used only to
+  turn this on.
+* SF Symbols map to matching Cupertino icons in the Android glass widgets.
+  Adds a dependency on `cupertino_icons`.
+
 ## 0.4.0
 
 **Breaking:** needs Flutter 3.47+ and Dart 3.13+. Apps on older Flutter

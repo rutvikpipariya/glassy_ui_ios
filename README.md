@@ -209,7 +209,7 @@ GlassSegmentedControl(
 )
 ```
 
-**5. Android just works.** Every widget shows its Material version on Android, web and desktop: `GlassTabBar` becomes a `NavigationBar`, `GlassSwitch` a `Switch`, and so on, with SF Symbols swapped for matching Material icons. Pass `context:` to dialogs, sheets, toasts and pickers so they can show their Material version too. Want something else? Every widget takes a `fallback:`.
+**5. Android just works.** Every widget shows its Material version on Android, web and desktop: `GlassTabBar` becomes a `NavigationBar`, `GlassSwitch` a `Switch`, and so on, with SF Symbols swapped for matching Material icons. Pass `context:` to dialogs, sheets, toasts and pickers so they can show their Material version too. Want something else? Every widget takes a `fallback:`. For Liquid Glass on Android, use [`glassy_ui_android`](https://pub.dev/packages/glassy_ui_android) next to this package.
 
 ## Requirements
 
@@ -230,7 +230,7 @@ or add it to `pubspec.yaml` yourself:
 
 ```yaml
 dependencies:
-  glassy_ui_ios: ^0.4.0
+  glassy_ui_ios: ^0.6.1
 ```
 
 This plugin is distributed with **Swift Package Manager**, so turn it on for your app in `pubspec.yaml`:
@@ -1350,6 +1350,20 @@ The [example app](example) contains all 90 components, a live **Customize** pane
 <summary><b>Does it work on Android, web or desktop?</b></summary>
 
 No. The components are Apple's own, so they only exist on iOS. On other platforms `NativeComponent` renders its `fallback` widget, so you can show a Material version there.
+</details>
+
+<details>
+<summary><b>Can I get Liquid Glass on Android too?</b></summary>
+
+Yes, with the companion package [`glassy_ui_android`](https://pub.dev/packages/glassy_ui_android). It draws Liquid Glass with a shader and is fully customizable from one theme. Its classes start with `GlassAndroid`, so you can import both packages in the same file and pick per platform:
+
+```dart
+Platform.isIOS
+    ? GlassButton(label: 'Save', onPressed: save)
+    : GlassAndroidButton(label: 'Save', onPressed: save)
+```
+
+Both packages need the same Flutter (3.47+) and Dart (3.13+) versions and allow the same `cupertino_ui` versions, so they always resolve together.
 </details>
 
 <details>
