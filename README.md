@@ -230,7 +230,7 @@ or add it to `pubspec.yaml` yourself:
 
 ```yaml
 dependencies:
-  glassy_ui_ios: ^0.7.0
+  glassy_ui_ios: ^0.8.0
 ```
 
 This plugin is distributed with **Swift Package Manager**, so turn it on for your app in `pubspec.yaml`:
@@ -323,6 +323,7 @@ Scaffold(
 | Navigation | `GlassTabBar` (also `expandable`), `GlassToolbar`, `GlassBackButton`, `GlassCloseButton` |
 | Buttons | `GlassButton`, `GlassIconButton`, `GlassFloatingActionButton` (expands into actions), `GlassAvatarButton`, `GlassImageButton` |
 | Menus | `GlassMenuButton` (submenus, overflow), `GlassPopupButton` |
+| Lists | `GlassList` (inset grouped, Settings style) |
 | Controls | `GlassSegmentedControl`, `GlassSwitch`, `GlassStepper`, `GlassSlider`, `GlassPageIndicator`, `GlassCheckbox`, `GlassChip` |
 | Input | `GlassTextField` (secure, multiline, keyboards), `GlassSearchBar`, `GlassDatePicker` (compact, wheel, calendar), `GlassWheelPicker`, `GlassColorPicker` |
 | Progress & media | `GlassProgressIndicator` (bar, ring, spinner), `GlassGauge` (ring or bar), `GlassPlayPauseButton`, `GlassMediaControls` |
@@ -623,6 +624,36 @@ GlassPopupButton(
   selectedIndex: type,
   onChanged: (i) => setState(() => type = i),
   child: MyDropdownField(value: type == null ? null : types[type!]),
+)
+```
+
+### Lists
+
+#### `GlassList`
+
+A native inset grouped list, like the Settings app. Each section is a `NativeItem` whose `children` are the rows; an empty section `title` means no header. `tintColor` colors a row's icon, and a destructive row is red without a chevron. It scrolls itself, so give it a height (for example `Expanded`).
+
+```dart
+GlassList(
+  sections: const [
+    NativeItem(
+      title: '',
+      children: [
+        NativeItem.symbol('My Profile', 'person',
+            id: 'profile', subtitle: 'Manage your details'),
+        NativeItem.symbol('About Us', 'info.circle', id: 'about'),
+      ],
+    ),
+    NativeItem(
+      title: '',
+      children: [
+        NativeItem.symbol('Log Out', 'rectangle.portrait.and.arrow.right',
+            id: 'logout', role: NativeItemRole.destructive),
+      ],
+    ),
+  ],
+  style: const NativeStyle(surfaceColor: Colors.white),
+  onSelected: (row) => debugPrint(row.id),
 )
 ```
 

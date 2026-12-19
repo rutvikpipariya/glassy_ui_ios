@@ -1,3 +1,19 @@
+## 0.8.0
+
+Additive release: existing code looks and behaves as in 0.7.0.
+
+* New `GlassList`: a native inset grouped list, like the Settings app.
+  Sections of rows with an icon, title, subtitle, badge and chevron, all drawn
+  by SwiftUI, with the system tap highlight. Destructive rows are red without
+  a chevron. The list background is transparent so your page background shows
+  through; `surfaceColor` sets the row background. Falls back to Material
+  cards of `ListTile`s.
+* New `NativeItem.tintColor`, used for the icon color of `GlassList` rows.
+* `GlassSegmentedControl`: `backgroundColor` now shows as set. iOS drew its
+  translucent gray segment track over it, so a white background looked
+  light gray. The selected segment's look and animation are unchanged.
+  Controls without `backgroundColor` look as before.
+
 ## 0.7.0
 
 Native views can now match the app's text and colors. Every change is

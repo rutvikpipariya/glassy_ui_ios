@@ -386,6 +386,7 @@ class NativeItem {
     this.selected = false,
     this.enabled = true,
     this.children = const [],
+    this.tintColor,
   });
 
   /// Shorthand for an item with an SF Symbol: `NativeItem.symbol('Home', 'house')`.
@@ -399,6 +400,7 @@ class NativeItem {
     this.selected = false,
     this.enabled = true,
     this.children = const [],
+    this.tintColor,
   }) : image = null;
 
   /// Plain text items, one per title: the quickest way to fill a segmented
@@ -449,6 +451,9 @@ class NativeItem {
   /// Nested items: submenus, split-view rows or wheel picker rows.
   final List<NativeItem> children;
 
+  /// Color of the item where supported, e.g. the icon of a `GlassList` row.
+  final Color? tintColor;
+
   /// Encodes this object for the platform channel.
   Map<String, Object?> toMap() => _compact({
     'id': id,
@@ -462,6 +467,7 @@ class NativeItem {
     'children': children.isEmpty
         ? null
         : children.map((c) => c.toMap()).toList(),
+    'tintColor': tintColor?.toARGB32(),
   });
 }
 

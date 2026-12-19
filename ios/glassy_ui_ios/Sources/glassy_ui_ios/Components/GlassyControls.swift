@@ -67,7 +67,10 @@ private struct SegmentedControlAppearance: UIViewRepresentable {
 
   private func apply(to control: UISegmentedControl) {
     if let selectedColor { control.selectedSegmentTintColor = UIColor(selectedColor) }
-    if let backgroundColor { control.backgroundColor = UIColor(backgroundColor) }
+    if let backgroundColor {
+      control.backgroundColor = UIColor(backgroundColor)
+      control.subviews.forEach { if $0 is UIImageView { $0.isHidden = true } }
+    }
     let font = style.uiFont(
       size: style.fontSize ?? 13,
       weight: style.uiFontWeight(.medium),

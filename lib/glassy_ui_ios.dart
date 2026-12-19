@@ -18,6 +18,7 @@ export 'src/native_system.dart';
 export 'src/widgets/buttons.dart';
 export 'src/widgets/controls.dart';
 export 'src/widgets/input.dart';
+export 'src/widgets/list.dart';
 export 'src/widgets/material_fallback.dart';
 export 'src/widgets/media.dart';
 export 'src/widgets/menus.dart';

@@ -8,6 +8,8 @@ enum GlassyWidgets {
     // Navigation & menus
     GlassyTabBar.self, GlassyToolbar.self,
     GlassyMenuButton.self, GlassyPopupButton.self,
+    // Lists
+    GlassyList.self,
     // Buttons
     GlassyButton.self, GlassyIconButton.self, GlassyFloatingActionButton.self,
     GlassyAvatarButton.self, GlassyImageButton.self,
@@ -44,6 +46,112 @@ extension View {
   @ViewBuilder
   func labelsHidden(_ hidden: Bool) -> some View {
     if hidden { labelsHidden() } else { self }
+  }
+}
+
+// MARK: - Lists
+
+/// Inset grouped list, like the Settings app.
+///
+/// - `items`: sections. A section's `title` is its header (empty for none) and
+///   its `children` are the rows: `title`, `subtitle`, `image` (icon),
+///   `tintColor` (icon color), `badge`, `role: destructive` (red, no chevron)
+/// - `extra.chevron` (default true): disclosure chevron on rows
+/// - `style.surfaceColor`: row background; `style.backgroundColor`: list
+///   background (default transparent); `style.padding`: side margins
+/// - Events: `select(rowId)`
+struct GlassyList: NativeComponent {
+  static let componentId = "glassy-list"
+  @EnvironmentObject private var context: ComponentContext
+  @Environment(\.nativeConfig) private var config
+  @Environment(\.nativeStyle) private var style
+
+  var body: some View {
+    let sections = config.items ?? []
+    let chevron = config.extra("chevron", or: true)
+    List {
+      ForEach(sections) { section in
+        Section {
+          ForEach(section.children) { row in
+            Button { context.emit("select", row.id) } label: {
+              GlassyListRow(row: row, chevron: chevron, style: style)
+            }
+            .disabled(!row.isEnabled)
+            .listRowBackground(style.surface)
+          }
+        } header: {
+          if !section.title.isEmpty { Text(section.title) }
+        }
+      }
+    }
+    .listStyle(.insetGrouped)
+    .scrollContentBackground(.hidden)
+    .modifier(ListSideMargins(padding: style.padding))
+    .background(style.background ?? .clear)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}
+
+private struct ListSideMargins: ViewModifier {
+  let padding: CGFloat?
+
+  func body(content: Content) -> some View {
+    if let padding {
+      content.contentMargins(.horizontal, padding, for: .scrollContent)
+    } else {
+      content
+    }
+  }
+}
+
+private struct GlassyListRow: View {
+  let row: NativeItem
+  let chevron: Bool
+  let style: NativeStyle
+
+  private var isDestructive: Bool { row.role == .destructive }
+
+  private var iconColor: Color {
+    row.tintColor ?? (isDestructive ? .red : style.tint ?? .accentColor)
+  }
+
+  var body: some View {
+    HStack(spacing: 14) {
+      if row.image != nil {
+        NativeIcon(row.image, size: 17)
+          .foregroundStyle(iconColor)
+          .frame(width: 36, height: 36)
+          .background(iconColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        Text(row.title)
+          .font(font(size: 16, weight: .medium, relativeTo: .body))
+          .foregroundStyle(isDestructive ? (row.tintColor ?? .red) : style.foreground ?? .primary)
+        if let subtitle = row.subtitle {
+          Text(subtitle)
+            .font(font(size: 13, weight: .regular, relativeTo: .footnote))
+            .foregroundStyle(.secondary)
+        }
+      }
+      Spacer(minLength: 8)
+      if let badge = row.badge {
+        Text(badge).font(font(size: 15, weight: .regular, relativeTo: .subheadline)).foregroundStyle(.secondary)
+      }
+      if chevron && !isDestructive {
+        Image(systemName: "chevron.right")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(.tertiary)
+      }
+    }
+    .padding(.vertical, 4)
+    .contentShape(Rectangle())
+  }
+
+  private func font(size: CGFloat, weight: Font.Weight, relativeTo textStyle: Font.TextStyle) -> Font {
+    if let family = style.fontFamily {
+      return .custom(family, size: size, relativeTo: textStyle).weight(weight)
+    }
+    return .system(textStyle, weight: weight)
   }
 }
 

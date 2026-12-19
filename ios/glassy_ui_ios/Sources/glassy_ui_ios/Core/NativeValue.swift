@@ -175,6 +175,8 @@ public struct NativeItem: Identifiable, Equatable {
   public var isSelected: Bool
   public var isEnabled: Bool
   public var children: [NativeItem]
+  /// Optional item color, e.g. the icon tint of a list row.
+  public var tintColor: Color?
 
   public init(
     id: String? = nil,
@@ -185,7 +187,8 @@ public struct NativeItem: Identifiable, Equatable {
     badge: String? = nil,
     isSelected: Bool = false,
     isEnabled: Bool = true,
-    children: [NativeItem] = []
+    children: [NativeItem] = [],
+    tintColor: Color? = nil
   ) {
     self.id = id ?? title
     self.title = title
@@ -196,6 +199,7 @@ public struct NativeItem: Identifiable, Equatable {
     self.isSelected = isSelected
     self.isEnabled = isEnabled
     self.children = children
+    self.tintColor = tintColor
   }
 
   /// Shorthand for the built-in defaults: `.symbol("Home", "house")`.
@@ -214,7 +218,8 @@ public struct NativeItem: Identifiable, Equatable {
       badge: map["badge"] as? String,
       isSelected: (map["selected"] as? NSNumber)?.boolValue ?? false,
       isEnabled: (map["enabled"] as? NSNumber)?.boolValue ?? true,
-      children: (map["children"] as? [Any])?.compactMap(NativeItem.init) ?? []
+      children: (map["children"] as? [Any])?.compactMap(NativeItem.init) ?? [],
+      tintColor: (map["tintColor"] as? NSNumber).map { Color(argb: $0.intValue) }
     )
   }
 }
