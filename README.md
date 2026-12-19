@@ -230,7 +230,7 @@ or add it to `pubspec.yaml` yourself:
 
 ```yaml
 dependencies:
-  glassy_ui_ios: ^0.6.1
+  glassy_ui_ios: ^0.7.0
 ```
 
 This plugin is distributed with **Swift Package Manager**, so turn it on for your app in `pubspec.yaml`:
@@ -481,6 +481,8 @@ GlassIconButton(
 )
 ```
 
+`iconColor` colors the icon on its own, e.g. a black icon on glass tinted with your brand color.
+
 #### `GlassFloatingActionButton`
 
 Without `actions` it calls `onPressed`; with `actions` it expands into labelled glass buttons.
@@ -609,6 +611,21 @@ GlassPopupButton(
 )
 ```
 
+Pass `selectedIndex: null` with a `placeholder` to start with nothing chosen.
+
+To keep your own Flutter field and still open the native menu, pass it as `child`. On iOS a transparent native button covers the child and opens the menu where it is tapped; on Android the child opens a Material `PopupMenuButton`.
+
+```dart
+int? type;
+
+GlassPopupButton(
+  items: NativeItem.texts(['Wedding', 'Birthday', 'Party']),
+  selectedIndex: type,
+  onChanged: (i) => setState(() => type = i),
+  child: MyDropdownField(value: type == null ? null : types[type!]),
+)
+```
+
 ### Controls
 
 #### `GlassSegmentedControl`
@@ -626,6 +643,8 @@ GlassSegmentedControl(
   onChanged: (i) => setState(() => range = i),
 )
 ```
+
+`selectedColor`, `selectedTextColor`, `textColor` and `backgroundColor` color the segments, and `NativeStyle.fontFamily` sets their font. Left unset, the control keeps the system look.
 
 #### `GlassSwitch`
 
@@ -731,6 +750,8 @@ GlassSearchBar(
   onSubmitted: (q) => debugPrint('Search "$q"'),
 )
 ```
+
+`autofocus: true` shows the keyboard as soon as the search bar appears.
 
 #### `GlassTextField`
 
@@ -1135,8 +1156,32 @@ Every component reads the same `NativeComponentConfig`. Each one documents the f
 | `glassTint`, `interactive` | Glass tint and touch reaction |
 | `padding`, `spacing` | Layout |
 | `fontSize`, `fontWeight`, `fontDesign` | Title typography |
+| `fontFamily` | Font family for native text, e.g. `'Poppins'`. Register the font files first with `NativeSystem.registerFonts` |
+| `maxDynamicTypeSize` | Largest Dynamic Type size native text may grow to, e.g. `NativeDynamicTypeSize.xxLarge` |
+| `boldText` | Bold accessibility weight. Defaults to the app's `MediaQuery.boldText`, so `MediaQuery(boldText: false)` also turns it off in native views |
 | `colorScheme` | Force `light` or `dark` |
 | `controlSize` | `mini` … `extraLarge` |
+
+#### Matching your app's text
+
+Native views can't see fonts loaded by Flutter at runtime (for example by `google_fonts`), and they follow the system Dynamic Type and Bold Text settings unless told otherwise. Set all three once with `GlassTheme`:
+
+```dart
+await NativeSystem.registerFonts([
+  'assets/fonts/Poppins-Regular.ttf',
+  'assets/fonts/Poppins-Medium.ttf',
+]);
+
+GlassTheme(
+  style: const NativeStyle(
+    fontFamily: 'Poppins',
+    maxDynamicTypeSize: NativeDynamicTypeSize.xxLarge,
+  ),
+  child: MaterialApp(...),
+)
+```
+
+Dialogs, sheets, toasts and pickers given a `context:` follow the same theme.
 
 ### `NativeItem`
 
@@ -1231,6 +1276,7 @@ These building blocks are available to your views: `adaptiveGlass`, `nativeGlass
 ```dart
 final info = await NativeSystem.info(); // iOS version, liquidGlass, registered ids
 await NativeSystem.haptic(NativeHaptic.success);
+await NativeSystem.registerFonts(['assets/fonts/Poppins-Regular.ttf']); // for NativeStyle.fontFamily
 ```
 
 ## Component gallery
@@ -1341,6 +1387,9 @@ The [example app](example) contains all 90 components, a live **Customize** pane
 | A widget doesn't react to taps | Check its callback isn't `null`: `onPressed: null` and `onChanged: null` disable a control on purpose. |
 | No glass effect, just a plain look | Liquid Glass needs **iOS 26** and **Xcode 26**. On iOS 17–18 you get the classic iOS look; that's expected. |
 | Dialogs or toasts don't match dark mode | Pass `context: context` to them. |
+| Native text ignores your app font | Register the font files with `NativeSystem.registerFonts` and set `NativeStyle.fontFamily` to the family name it returns. |
+| Native text is bold or very large while Flutter text is not | Set `boldText` / `maxDynamicTypeSize` on `NativeStyle` (or `GlassTheme`). |
+| The date picker sheet is taller than the picker | Pass `fitContent: true` to `NativeDatePicker.show`. |
 | Nothing happens on Android | Dialogs, sheets and toasts need `context:` to show their Material version on Android. |
 | I can't scroll the page over a widget | Wheels and calendars keep drags for themselves, as on iOS. Leave some space around them to scroll. |
 

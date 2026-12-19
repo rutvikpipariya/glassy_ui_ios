@@ -14,6 +14,7 @@ enum NativePresenters {
     let style: UIAlertController.Style = arguments["style"] as? String == "actionSheet" ? .actionSheet : .alert
     let alert = UIAlertController(title: arguments.string("title"), message: arguments.string("message"), preferredStyle: style)
     alert.overrideUserInterfaceStyle = interfaceStyle(arguments)
+    alert.applyNativeTraits(textStyle(arguments))
     var actions = (arguments["actions"] as? [Any] ?? []).compactMap { NativeItem($0) }
     if actions.isEmpty { actions = [NativeItem(title: "OK", role: .cancel)] }
     for item in actions {
@@ -29,6 +30,7 @@ enum NativePresenters {
     guard let presenter = UIApplication.shared.topViewController else { return result(nil) }
     let alert = UIAlertController(title: arguments.string("title"), message: arguments.string("message"), preferredStyle: .alert)
     alert.overrideUserInterfaceStyle = interfaceStyle(arguments)
+    alert.applyNativeTraits(textStyle(arguments))
     alert.addTextField { field in
       field.placeholder = arguments.string("placeholder")
       field.text = arguments.string("value")
@@ -64,8 +66,10 @@ enum NativePresenters {
       }
       .onDisappear { reply.send(nil) }
       .tint(arguments.color("tintColor"))
+      .nativeTextEnvironment(textStyle(arguments))
     )
     controller.overrideUserInterfaceStyle = interfaceStyle(arguments)
+    controller.applyNativeTraits(textStyle(arguments))
     if let sheet = controller.sheetPresentationController {
       let detents = arguments["detents"] as? [String] ?? ["medium", "large"]
       sheet.detents = detents.map { $0 == "large" ? .large() : .medium() }
@@ -87,9 +91,11 @@ enum NativePresenters {
         symbol: arguments.string("symbol"),
         tint: arguments.color("tintColor")
       )
+      .nativeTextEnvironment(textStyle(arguments))
     )
     host.view.backgroundColor = .clear
     host.overrideUserInterfaceStyle = interfaceStyle(arguments)
+    host.applyNativeTraits(textStyle(arguments))
     host.view.isUserInteractionEnabled = false
     host.view.translatesAutoresizingMaskIntoConstraints = false
     window.addSubview(host.view)
@@ -162,10 +168,17 @@ enum NativePresenters {
       }
       .onDisappear { reply.send(nil) }
       .tint(arguments.color("tintColor"))
+      .nativeTextEnvironment(textStyle(arguments))
     )
     controller.overrideUserInterfaceStyle = interfaceStyle(arguments)
+    controller.applyNativeTraits(textStyle(arguments))
     if let sheet = controller.sheetPresentationController {
-      sheet.detents = wheel || mode == "time" ? [.medium()] : [.large()]
+      if arguments.bool("fitContent") ?? false {
+        let height = fittedDatePickerHeight(mode: mode, wheel: wheel, width: presenter.view.bounds.width)
+        sheet.detents = [.custom { context in min(height, context.maximumDetentValue) }]
+      } else {
+        sheet.detents = wheel || mode == "time" ? [.medium()] : [.large()]
+      }
       sheet.prefersGrabberVisible = true
     }
     presenter.present(controller, animated: true)
@@ -182,7 +195,27 @@ enum NativePresenters {
       picker.selectedColor = UIColor(Color(argb: argb))
     }
     picker.overrideUserInterfaceStyle = interfaceStyle(arguments)
+    picker.applyNativeTraits(textStyle(arguments))
     present(picker, from: presenter)
+  }
+
+  /// Height of the date picker sheet's content: the navigation bar plus a
+  /// `UIDatePicker` laid out like the SwiftUI one at `width`.
+  private static func fittedDatePickerHeight(mode: String, wheel: Bool, width: CGFloat) -> CGFloat {
+    let picker = UIDatePicker()
+    picker.datePickerMode = mode == "time" ? .time : mode == "dateAndTime" ? .dateAndTime : .date
+    picker.preferredDatePickerStyle = wheel ? .wheels : .inline
+    let size = picker.systemLayoutSizeFitting(
+      CGSize(width: max(width - 32, 280), height: UIView.layoutFittingCompressedSize.height),
+      withHorizontalFittingPriority: .required,
+      verticalFittingPriority: .fittingSizeLevel
+    )
+    return 56 + size.height + 16
+  }
+
+  /// Font family, Dynamic Type limit and bold-text weight from the Dart `textStyle` argument.
+  private static func textStyle(_ arguments: [String: Any]) -> NativeStyle {
+    NativeStyle(arguments["textStyle"] as? [String: Any] ?? [:])
   }
 
   /// Light or dark from the Dart `colorScheme` argument; the system setting otherwise.

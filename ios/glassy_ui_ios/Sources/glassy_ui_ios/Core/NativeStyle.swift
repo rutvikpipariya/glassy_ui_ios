@@ -45,6 +45,12 @@ public struct NativeStyle: Equatable {
   /// Forces light or dark appearance. `nil` follows the system.
   public var colorScheme: ColorScheme?
   public var controlSize: ControlSize?
+  /// Font family for native text. `nil` keeps the system font.
+  public var fontFamily: String?
+  /// Largest Dynamic Type size native text may grow to. `nil` follows the system.
+  public var maxDynamicTypeSize: DynamicTypeSize?
+  /// Bold accessibility weight for native text. `nil` follows the system.
+  public var legibilityWeight: LegibilityWeight?
 
   public init() {}
 
@@ -66,12 +72,45 @@ public struct NativeStyle: Equatable {
     fontDesign = map.string("fontDesign").flatMap(Self.design)
     colorScheme = map.string("colorScheme").flatMap(Self.scheme)
     controlSize = map.string("controlSize").flatMap(Self.size)
+    fontFamily = map.string("fontFamily").flatMap { $0.isEmpty ? nil : $0 }
+    maxDynamicTypeSize = map.string("maxDynamicTypeSize").flatMap(Self.dynamicTypeSize)
+    legibilityWeight = map.bool("boldText").map { $0 ? .bold : .regular }
   }
 
   /// Title font honoring `fontSize`, `fontWeight` and `fontDesign`.
   public func titleFont(_ fallback: Font) -> Font {
+    if let fontFamily {
+      return .custom(fontFamily, size: fontSize ?? 17, relativeTo: .headline).weight(fontWeight ?? .semibold)
+    }
     guard let fontSize else { return fallback.weight(fontWeight ?? .semibold) }
     return .system(size: fontSize, weight: fontWeight ?? .semibold, design: fontDesign ?? .default)
+  }
+
+  /// `UIFont` in `fontFamily` at `size` and `weight`, scaled for Dynamic Type
+  /// like `textStyle`. `nil` when no family is set or it is not registered.
+  public func uiFont(size: CGFloat, weight: UIFont.Weight, textStyle: UIFont.TextStyle, traits: UITraitCollection?) -> UIFont? {
+    guard let fontFamily else { return nil }
+    let descriptor = UIFontDescriptor(fontAttributes: [.family: fontFamily])
+      .addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight]])
+    let font = UIFont(descriptor: descriptor, size: size)
+    guard font.familyName == fontFamily else { return nil }
+    return UIFontMetrics(forTextStyle: textStyle).scaledFont(for: font, compatibleWith: traits)
+  }
+
+  /// `fontWeight` as a `UIFont.Weight`, or `fallback` when unset.
+  public func uiFontWeight(_ fallback: UIFont.Weight) -> UIFont.Weight {
+    switch fontWeight {
+    case .ultraLight: .ultraLight
+    case .thin: .thin
+    case .light: .light
+    case .regular: .regular
+    case .medium: .medium
+    case .semibold: .semibold
+    case .bold: .bold
+    case .heavy: .heavy
+    case .black: .black
+    default: fallback
+    }
   }
 
   /// Corner radius with a component-specific default.
@@ -98,8 +137,105 @@ public struct NativeStyle: Equatable {
     ["light": .light, "dark": .dark][name]
   }
 
+  private static func dynamicTypeSize(_ name: String) -> DynamicTypeSize? {
+    ["xSmall": .xSmall, "small": .small, "medium": .medium, "large": .large, "xLarge": .xLarge,
+     "xxLarge": .xxLarge, "xxxLarge": .xxxLarge, "accessibility1": .accessibility1,
+     "accessibility2": .accessibility2, "accessibility3": .accessibility3,
+     "accessibility4": .accessibility4, "accessibility5": .accessibility5][name]
+  }
+
   private static func size(_ name: String) -> ControlSize? {
     ["mini": .mini, "small": .small, "regular": .regular, "large": .large, "extraLarge": .extraLarge][name]
+  }
+}
+
+// MARK: - Text environment
+
+/// Applies the style's `fontFamily`, `maxDynamicTypeSize` and
+/// `legibilityWeight`. Unset values leave the environment unchanged.
+struct NativeTextEnvironment: ViewModifier {
+  let style: NativeStyle
+
+  func body(content: Content) -> some View {
+    content
+      .modifier(LegibilityOverride(weight: style.legibilityWeight))
+      .modifier(DynamicTypeLimit(size: style.maxDynamicTypeSize))
+      .modifier(DefaultFontFamily(family: style.fontFamily))
+  }
+}
+
+private struct LegibilityOverride: ViewModifier {
+  let weight: LegibilityWeight?
+
+  func body(content: Content) -> some View {
+    if let weight {
+      content.environment(\.legibilityWeight, weight)
+    } else {
+      content
+    }
+  }
+}
+
+private struct DynamicTypeLimit: ViewModifier {
+  let size: DynamicTypeSize?
+
+  func body(content: Content) -> some View {
+    if let size {
+      content.dynamicTypeSize(...size)
+    } else {
+      content
+    }
+  }
+}
+
+private struct DefaultFontFamily: ViewModifier {
+  let family: String?
+
+  func body(content: Content) -> some View {
+    if let family {
+      content.font(.custom(family, size: 17, relativeTo: .body))
+    } else {
+      content
+    }
+  }
+}
+
+extension View {
+  /// Applies the style's font family, Dynamic Type limit and bold-text weight.
+  public func nativeTextEnvironment(_ style: NativeStyle) -> some View {
+    modifier(NativeTextEnvironment(style: style))
+  }
+}
+
+extension UIViewController {
+  /// UIKit counterpart of `nativeTextEnvironment` for presented controllers.
+  func applyNativeTraits(_ style: NativeStyle) {
+    if let weight = style.legibilityWeight {
+      traitOverrides.legibilityWeight = weight == .bold ? .bold : .regular
+    } else if traitOverrides.contains(UITraitLegibilityWeight.self) {
+      traitOverrides.remove(UITraitLegibilityWeight.self)
+    }
+    view.maximumContentSizeCategory = style.maxDynamicTypeSize.map(UIContentSizeCategory.init) ?? .unspecified
+  }
+}
+
+extension UIContentSizeCategory {
+  init(_ size: DynamicTypeSize) {
+    switch size {
+    case .xSmall: self = .extraSmall
+    case .small: self = .small
+    case .medium: self = .medium
+    case .large: self = .large
+    case .xLarge: self = .extraLarge
+    case .xxLarge: self = .extraExtraLarge
+    case .xxxLarge: self = .extraExtraExtraLarge
+    case .accessibility1: self = .accessibilityMedium
+    case .accessibility2: self = .accessibilityLarge
+    case .accessibility3: self = .accessibilityExtraLarge
+    case .accessibility4: self = .accessibilityExtraExtraLarge
+    case .accessibility5: self = .accessibilityExtraExtraExtraLarge
+    @unknown default: self = .large
+    }
   }
 }
 

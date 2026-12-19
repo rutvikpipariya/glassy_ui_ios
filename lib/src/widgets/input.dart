@@ -225,6 +225,7 @@ class GlassSearchBar extends StatefulWidget {
     this.height = 50,
     this.style,
     this.fallback,
+    this.autofocus = false,
   });
 
   /// Hint shown while empty.
@@ -250,6 +251,9 @@ class GlassSearchBar extends StatefulWidget {
 
   /// Shown on platforms other than iOS. Defaults to a Material `SearchBar`.
   final Widget? fallback;
+
+  /// Shows the keyboard as soon as the search bar appears.
+  final bool autofocus;
 
   @override
   State<GlassSearchBar> createState() => _GlassSearchBarState();
@@ -284,10 +288,14 @@ class _GlassSearchBarState extends State<GlassSearchBar> {
             focusNode: _controller._focus,
             hintText: widget.placeholder,
             leading: const Icon(Icons.search),
+            autoFocus: widget.autofocus,
             onChanged: widget.onChanged,
             onSubmitted: widget.onSubmitted,
           ),
-      config: NativeComponentConfig(placeholder: widget.placeholder),
+      config: NativeComponentConfig(
+        placeholder: widget.placeholder,
+        extra: {if (widget.autofocus) 'autofocus': true},
+      ),
       onCreated: (native) => _controller._native = native,
       onEvent: (event) {
         final text = event.stringValue ?? '';

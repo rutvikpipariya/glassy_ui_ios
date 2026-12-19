@@ -120,6 +120,7 @@ class GlassIconButton extends StatelessWidget {
     this.prominent = false,
     this.style,
     this.fallback,
+    this.iconColor,
   });
 
   /// Icon, usually an SF Symbol.
@@ -145,6 +146,10 @@ class GlassIconButton extends StatelessWidget {
 
   /// Shown on platforms other than iOS. Defaults to an `IconButton`.
   final Widget? fallback;
+
+  /// Color of the icon. `null` keeps the button style's color: the tint on
+  /// glass, white on prominent glass.
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -173,6 +178,7 @@ class GlassIconButton extends StatelessWidget {
         extra: {
           'prominent': prominent,
           'iconSize': iconSize,
+          'iconColor': ?iconColor,
           if (semanticLabel != null) 'label': semanticLabel,
         },
       ),

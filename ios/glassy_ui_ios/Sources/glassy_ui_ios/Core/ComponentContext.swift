@@ -60,6 +60,7 @@ struct ComponentRoot: View {
       .environment(\.nativeStyle, style)
       .tint(style.tint)
       .fontDesign(style.fontDesign)
+      .nativeTextEnvironment(style)
       .controlSize(style.controlSize ?? .regular)
       .disabled(!config.isEnabled)
   }

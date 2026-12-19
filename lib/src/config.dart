@@ -40,6 +40,45 @@ enum NativeControlSize {
   extraLarge,
 }
 
+/// SwiftUI `DynamicTypeSize`, from the smallest to the largest text size.
+enum NativeDynamicTypeSize {
+  /// `DynamicTypeSize.xSmall`.
+  xSmall,
+
+  /// `DynamicTypeSize.small`.
+  small,
+
+  /// `DynamicTypeSize.medium`.
+  medium,
+
+  /// `DynamicTypeSize.large`, the system default.
+  large,
+
+  /// `DynamicTypeSize.xLarge`.
+  xLarge,
+
+  /// `DynamicTypeSize.xxLarge`.
+  xxLarge,
+
+  /// `DynamicTypeSize.xxxLarge`, the largest size outside accessibility.
+  xxxLarge,
+
+  /// `DynamicTypeSize.accessibility1`.
+  accessibility1,
+
+  /// `DynamicTypeSize.accessibility2`.
+  accessibility2,
+
+  /// `DynamicTypeSize.accessibility3`.
+  accessibility3,
+
+  /// `DynamicTypeSize.accessibility4`.
+  accessibility4,
+
+  /// `DynamicTypeSize.accessibility5`.
+  accessibility5,
+}
+
 /// SwiftUI `Font.Weight`.
 enum NativeFontWeight {
   /// `Font.Weight.ultraLight`.
@@ -151,6 +190,9 @@ class NativeStyle {
     this.fontDesign,
     this.colorScheme,
     this.controlSize,
+    this.fontFamily,
+    this.maxDynamicTypeSize,
+    this.boldText,
   });
 
   /// Accent color (`.tint`) for buttons, toggles, sliders and selection.
@@ -205,6 +247,20 @@ class NativeStyle {
   /// Size of buttons and other controls.
   final NativeControlSize? controlSize;
 
+  /// Font family for native text, e.g. `'Poppins'`. The font must be
+  /// registered first with [NativeSystem.registerFonts]; `null` keeps the
+  /// system font.
+  final String? fontFamily;
+
+  /// Largest Dynamic Type size native text may grow to, like SwiftUI's
+  /// `.dynamicTypeSize(...size)`. `null` follows the system setting.
+  final NativeDynamicTypeSize? maxDynamicTypeSize;
+
+  /// Whether native text uses the bold accessibility weight. `null` follows
+  /// the app's `MediaQuery.boldText` inside `Glass…` widgets and presenters
+  /// given a `context`, and the system setting otherwise.
+  final bool? boldText;
+
   /// Returns a copy with the given fields replaced.
   NativeStyle copyWith({
     Color? tintColor,
@@ -224,6 +280,9 @@ class NativeStyle {
     NativeFontDesign? fontDesign,
     NativeColorScheme? colorScheme,
     NativeControlSize? controlSize,
+    String? fontFamily,
+    NativeDynamicTypeSize? maxDynamicTypeSize,
+    bool? boldText,
   }) {
     return NativeStyle(
       tintColor: tintColor ?? this.tintColor,
@@ -243,6 +302,9 @@ class NativeStyle {
       fontDesign: fontDesign ?? this.fontDesign,
       colorScheme: colorScheme ?? this.colorScheme,
       controlSize: controlSize ?? this.controlSize,
+      fontFamily: fontFamily ?? this.fontFamily,
+      maxDynamicTypeSize: maxDynamicTypeSize ?? this.maxDynamicTypeSize,
+      boldText: boldText ?? this.boldText,
     );
   }
 
@@ -273,6 +335,9 @@ class NativeStyle {
       fontDesign: fontDesign ?? fallback.fontDesign,
       colorScheme: colorScheme ?? fallback.colorScheme,
       controlSize: controlSize ?? fallback.controlSize,
+      fontFamily: fontFamily ?? fallback.fontFamily,
+      maxDynamicTypeSize: maxDynamicTypeSize ?? fallback.maxDynamicTypeSize,
+      boldText: boldText ?? fallback.boldText,
     );
   }
 
@@ -299,6 +364,9 @@ class NativeStyle {
     },
     'colorScheme': colorScheme?.name,
     'controlSize': controlSize?.name,
+    'fontFamily': fontFamily,
+    'maxDynamicTypeSize': maxDynamicTypeSize?.name,
+    'boldText': boldText,
   });
 }
 

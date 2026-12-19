@@ -150,6 +150,19 @@ class GlassMenuButton extends StatelessWidget {
 ///   onChanged: (i) => setState(() => repeat = i),
 /// )
 /// ```
+///
+/// Pass a [child] to keep your own Flutter widget (a form field, a card) and
+/// open the native menu when it is tapped. On iOS an invisible native button
+/// covers the child; elsewhere the child opens a Material `PopupMenuButton`.
+///
+/// ```dart
+/// GlassPopupButton(
+///   items: NativeItem.texts(eventTypes),
+///   selectedIndex: selected,
+///   onChanged: (i) => setState(() => selected = i),
+///   child: MyDropdownField(value: selected == null ? null : eventTypes[selected!]),
+/// )
+/// ```
 class GlassPopupButton extends StatelessWidget {
   /// Creates a pop-up button.
   const GlassPopupButton({
@@ -162,13 +175,16 @@ class GlassPopupButton extends StatelessWidget {
     this.height = 50,
     this.style,
     this.fallback,
+    this.placeholder,
+    this.child,
   });
 
   /// Options.
   final List<NativeItem> items;
 
-  /// Index of the selected option.
-  final int selectedIndex;
+  /// Index of the selected option, or `null` for none: the button then shows
+  /// [placeholder].
+  final int? selectedIndex;
 
   /// Called with the index of the chosen option; `null` disables it.
   final ValueChanged<int>? onChanged;
@@ -188,12 +204,25 @@ class GlassPopupButton extends StatelessWidget {
   /// Shown on platforms other than iOS. Defaults to a `DropdownButton`.
   final Widget? fallback;
 
+  /// Text shown while [selectedIndex] is `null`.
+  final String? placeholder;
+
+  /// Your own widget to show instead of the native button. Tapping it opens
+  /// the native menu on iOS and a Material `PopupMenuButton` elsewhere.
+  final Widget? child;
+
   @override
   Widget build(BuildContext context) {
-    debugCheckIndex('GlassPopupButton', selectedIndex, items.length);
+    final selectedIndex = this.selectedIndex;
+    if (selectedIndex != null) {
+      debugCheckIndex('GlassPopupButton', selectedIndex, items.length);
+    }
     final onChanged = this.onChanged;
+    final child = this.child;
+    if (child != null) return _overlay(context, child, onChanged);
     final dropdown = DropdownButton<int>(
       value: selectedIndex,
+      hint: placeholder == null ? null : Text(placeholder!),
       onChanged: onChanged == null
           ? null
           : (index) => index != null ? onChanged(index) : null,
@@ -224,13 +253,57 @@ class GlassPopupButton extends StatelessWidget {
               : Row(children: [Text(label!), const Spacer(), dropdown])),
       config: NativeComponentConfig(
         title: label,
+        placeholder: placeholder,
         items: indexedItems(items),
-        value: '$selectedIndex',
+        value: selectedIndex == null ? null : '$selectedIndex',
       ),
       onEvent: (event) {
         final index = indexOf(event);
         if (event.isChange && index != null) onChanged?.call(index);
       },
+    );
+  }
+
+  Widget _overlay(
+    BuildContext context,
+    Widget child,
+    ValueChanged<int>? onChanged,
+  ) {
+    if (!isNativePlatform) {
+      return fallback ??
+          PopupMenuButton<int>(
+            enabled: onChanged != null,
+            initialValue: selectedIndex,
+            onSelected: onChanged,
+            itemBuilder: (_) => [
+              for (var i = 0; i < items.length; i++)
+                PopupMenuItem(value: i, child: Text(items[i].title)),
+            ],
+            child: child,
+          );
+    }
+    return Stack(
+      children: [
+        child,
+        Positioned.fill(
+          child: GlassyView(
+            id: 'glassy-popup-button',
+            enabled: onChanged != null,
+            style: style,
+            fallback: fallback,
+            config: NativeComponentConfig(
+              placeholder: placeholder,
+              items: indexedItems(items),
+              value: selectedIndex == null ? null : '$selectedIndex',
+              extra: const {'overlay': true},
+            ),
+            onEvent: (event) {
+              final index = indexOf(event);
+              if (event.isChange && index != null) onChanged?.call(index);
+            },
+          ),
+        ),
+      ],
     );
   }
 }

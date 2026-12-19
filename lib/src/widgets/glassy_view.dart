@@ -173,6 +173,7 @@ NativeStyle themedStyle(BuildContext context, NativeStyle? style) {
         (theme.brightness == .dark
             ? NativeColorScheme.dark
             : NativeColorScheme.light),
+    boldText: base.boldText ?? MediaQuery.maybeBoldTextOf(context),
   );
 }
 

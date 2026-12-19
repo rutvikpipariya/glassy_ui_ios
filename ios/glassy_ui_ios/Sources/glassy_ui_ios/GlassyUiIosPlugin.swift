@@ -1,3 +1,4 @@
+import CoreText
 import Flutter
 import UIKit
 
@@ -29,6 +30,8 @@ public final class GlassyUiIosPlugin: NSObject, FlutterPlugin {
         "liquidGlass": GlassSupport.isAvailable,
         "components": NativeComponentRegistry.registeredIds,
       ])
+    case "registerFonts":
+      result(Self.registerFonts(call.arguments as? [String] ?? []))
     case "haptic":
       Self.playHaptic(call.arguments as? String ?? "light")
       result(nil)
@@ -53,6 +56,25 @@ public final class GlassyUiIosPlugin: NSObject, FlutterPlugin {
 
   private func arguments(of call: FlutterMethodCall) -> [String: Any] {
     call.arguments as? [String: Any] ?? [:]
+  }
+
+  /// Registers each Flutter font asset for this process and returns the
+  /// family names of the fonts found. Fonts already registered are kept.
+  private static func registerFonts(_ assets: [String]) -> [String] {
+    var families: [String] = []
+    for asset in assets {
+      guard let path = NativeAssets.path(forAsset: asset) else { continue }
+      let url = URL(fileURLWithPath: path) as CFURL
+      CTFontManagerRegisterFontsForURL(url, .process, nil)
+      let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url) as? [CTFontDescriptor] ?? []
+      for descriptor in descriptors {
+        if let family = CTFontDescriptorCopyAttribute(descriptor, kCTFontFamilyNameAttribute) as? String,
+           !families.contains(family) {
+          families.append(family)
+        }
+      }
+    }
+    return families
   }
 
   private static func playHaptic(_ style: String) {

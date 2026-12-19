@@ -97,6 +97,11 @@ struct GlassySearchBar: NativeComponent {
     .nativeGlass(interactive: true)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .seed($text, from: config.value?.string)
+    .task {
+      guard config.extra("autofocus", or: false) else { return }
+      try? await Task.sleep(for: .milliseconds(150))
+      focused = true
+    }
     .onNativeCommand { command in
       switch command.name {
       case "clear": clear()

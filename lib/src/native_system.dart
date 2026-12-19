@@ -71,6 +71,26 @@ abstract final class NativeSystem {
     );
   }
 
+  /// Registers font files that are Flutter assets (for example the ones
+  /// `google_fonts` bundles) so native views can use them through
+  /// [NativeStyle.fontFamily]. Returns the family names that were found,
+  /// such as `['Poppins']`; an empty list on platforms other than iOS.
+  ///
+  /// ```dart
+  /// await NativeSystem.registerFonts([
+  ///   'assets/fonts/Poppins-Regular.ttf',
+  ///   'assets/fonts/Poppins-Medium.ttf',
+  /// ]);
+  /// ```
+  static Future<List<String>> registerFonts(List<String> assets) async {
+    if (defaultTargetPlatform != .iOS || assets.isEmpty) return const [];
+    final families = await _channel.invokeListMethod<String>(
+      'registerFonts',
+      assets,
+    );
+    return families ?? const [];
+  }
+
   /// Plays native haptic feedback.
   static Future<void> haptic([NativeHaptic style = .light]) async {
     if (defaultTargetPlatform != .iOS) return;

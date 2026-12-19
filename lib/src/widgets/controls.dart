@@ -24,6 +24,10 @@ class GlassSegmentedControl extends StatelessWidget {
     this.height = 40,
     this.style,
     this.fallback,
+    this.selectedColor,
+    this.selectedTextColor,
+    this.textColor,
+    this.backgroundColor,
   });
 
   /// Segments: titles and/or SF Symbols.
@@ -46,6 +50,18 @@ class GlassSegmentedControl extends StatelessWidget {
 
   /// Shown on platforms other than iOS. Defaults to a `SegmentedButton`.
   final Widget? fallback;
+
+  /// Fill of the selected segment. `null` keeps the system color.
+  final Color? selectedColor;
+
+  /// Title color of the selected segment. `null` keeps the system color.
+  final Color? selectedTextColor;
+
+  /// Title color of the other segments. `null` keeps the system color.
+  final Color? textColor;
+
+  /// Background of the control. `null` keeps the system color.
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +93,12 @@ class GlassSegmentedControl extends StatelessWidget {
       config: NativeComponentConfig(
         items: indexedItems(items),
         value: '$selectedIndex',
+        extra: {
+          'selectedColor': ?selectedColor,
+          'selectedTextColor': ?selectedTextColor,
+          'textColor': ?textColor,
+          'backgroundColor': ?backgroundColor,
+        },
       ),
       onEvent: (event) {
         final index = indexOf(event);

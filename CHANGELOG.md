@@ -1,3 +1,34 @@
+## 0.7.0
+
+Native views can now match the app's text and colors. Every change is
+optional and additive: apps that don't use the new options look and behave
+as in 0.6.1.
+
+* **Fonts.** New `NativeStyle.fontFamily`, plus `NativeSystem.registerFonts`
+  to register font files that are Flutter assets (for example the ones
+  `google_fonts` bundles), which native views could not see before.
+* **Dynamic Type limit.** New `NativeStyle.maxDynamicTypeSize` and the
+  `NativeDynamicTypeSize` enum, like SwiftUI's `.dynamicTypeSize(...size)`.
+* **Bold Text.** New `NativeStyle.boldText`. When unset, `Glass…` widgets now
+  follow the app's `MediaQuery.boldText`, so `MediaQuery(boldText: false)`
+  turns off bold native text too. If the app never sets `boldText` in
+  `MediaQuery`, the system setting applies as before.
+* Dialogs, sheets, toasts and the date and color pickers given a `context:`
+  get the same font, Dynamic Type limit and Bold Text setting from the theme.
+* `GlassSegmentedControl`: new `selectedColor`, `selectedTextColor`,
+  `textColor` and `backgroundColor`, and it uses `NativeStyle.fontFamily`. A
+  segmented control ignores SwiftUI tint and font, so apps had to set
+  `UISegmentedControl.appearance()` in native code before.
+* `GlassPopupButton`: `selectedIndex` may be `null`, shown with the new
+  `placeholder`. New `child`: your own Flutter widget, which opens the native
+  menu on iOS (a transparent native button covers it) and a Material
+  `PopupMenuButton` elsewhere.
+* `GlassIconButton`: new `iconColor`, to color the icon separately from the
+  tint.
+* `GlassSearchBar`: new `autofocus`.
+* `NativeDatePicker.show`: new `fitContent`, which sizes the sheet to the
+  picker instead of full height (calendar) or half height (wheels).
+
 ## 0.6.1
 
 Documentation only. No code changes: `lib/` and the native iOS code are the

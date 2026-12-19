@@ -65,6 +65,8 @@ public struct NativeConfig: Equatable {
   }
 
   public func extra(_ key: String, or fallback: Bool) -> Bool { extra[key]?.bool ?? fallback }
+  /// An ARGB color sent in `extra`, or `nil`.
+  public func extraColor(_ key: String) -> Color? { extra[key]?.int.map { Color(argb: $0) } }
   public func extra(_ key: String, or fallback: Double) -> Double { extra[key]?.double ?? fallback }
   public func extra(_ key: String, or fallback: String) -> String { extra[key]?.string ?? fallback }
 

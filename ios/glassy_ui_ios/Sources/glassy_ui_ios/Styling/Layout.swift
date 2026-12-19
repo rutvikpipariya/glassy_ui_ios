@@ -261,22 +261,31 @@ public struct GlassIconButton: View {
   private let image: NativeImageSource?
   private let prominent: Bool
   private let size: CGFloat
+  private let iconColor: Color?
   private let action: () -> Void
 
   public init(_ systemName: String, prominent: Bool = false, size: CGFloat = 22, action: @escaping () -> Void) {
     self.init(image: .system(systemName), prominent: prominent, size: size, action: action)
   }
 
-  public init(image: NativeImageSource?, prominent: Bool = false, size: CGFloat = 22, action: @escaping () -> Void) {
+  public init(
+    image: NativeImageSource?, prominent: Bool = false, size: CGFloat = 22, iconColor: Color? = nil,
+    action: @escaping () -> Void
+  ) {
     self.image = image
     self.prominent = prominent
     self.size = size
+    self.iconColor = iconColor
     self.action = action
   }
 
   public var body: some View {
     Button(action: action) {
-      NativeIcon(image, size: size).frame(width: size * 1.6, height: size * 1.6)
+      if let iconColor {
+        NativeIcon(image, size: size).frame(width: size * 1.6, height: size * 1.6).foregroundStyle(iconColor)
+      } else {
+        NativeIcon(image, size: size).frame(width: size * 1.6, height: size * 1.6)
+      }
     }
     .buttonBorderShape(.circle)
     .nativeButtonStyle(prominent: prominent)

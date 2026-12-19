@@ -3,11 +3,14 @@ import SwiftUI
 /// Native segmented control.
 ///
 /// - `items`: segments; `value`: selected id
+/// - `extra.selectedColor`, `extra.selectedTextColor`, `extra.textColor`,
+///   `extra.backgroundColor`: optional colors; `style.fontFamily` sets the font
 /// - Events: `change(itemId)`
 struct GlassySegmentedControl: NativeComponent {
   static let componentId = "glassy-segmented-control"
   @EnvironmentObject private var context: ComponentContext
   @Environment(\.nativeConfig) private var config
+  @Environment(\.nativeStyle) private var style
   @State private var selection = ""
 
   var body: some View {
@@ -17,8 +20,87 @@ struct GlassySegmentedControl: NativeComponent {
     }
     .pickerStyle(.segmented)
     .labelsHidden()
+    .background {
+      SegmentedControlAppearance(
+        selectedColor: config.extraColor("selectedColor"),
+        selectedTextColor: config.extraColor("selectedTextColor"),
+        textColor: config.extraColor("textColor"),
+        backgroundColor: config.extraColor("backgroundColor"),
+        style: style,
+        selection: selection
+      )
+    }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .seed($selection, from: config.value?.string ?? segments.first?.id ?? "")
+  }
+}
+
+/// Styles the `UISegmentedControl` behind a SwiftUI segmented `Picker`, which
+/// has no SwiftUI API for segment colors or a custom font. Does nothing when
+/// no color and no `fontFamily` is set.
+private struct SegmentedControlAppearance: UIViewRepresentable {
+  let selectedColor: Color?
+  let selectedTextColor: Color?
+  let textColor: Color?
+  let backgroundColor: Color?
+  let style: NativeStyle
+  let selection: String
+
+  private var isEmpty: Bool {
+    selectedColor == nil && selectedTextColor == nil && textColor == nil && backgroundColor == nil
+      && style.fontFamily == nil
+  }
+
+  func makeUIView(context: Context) -> UIView {
+    let view = UIView()
+    view.isUserInteractionEnabled = false
+    return view
+  }
+
+  func updateUIView(_ view: UIView, context: Context) {
+    guard !isEmpty else { return }
+    DispatchQueue.main.async {
+      guard let control = Self.segmentedControl(near: view) else { return }
+      apply(to: control)
+    }
+  }
+
+  private func apply(to control: UISegmentedControl) {
+    if let selectedColor { control.selectedSegmentTintColor = UIColor(selectedColor) }
+    if let backgroundColor { control.backgroundColor = UIColor(backgroundColor) }
+    let font = style.uiFont(
+      size: style.fontSize ?? 13,
+      weight: style.uiFontWeight(.medium),
+      textStyle: .footnote,
+      traits: control.traitCollection
+    )
+    if textColor != nil || font != nil {
+      var normal = control.titleTextAttributes(for: .normal) ?? [:]
+      if let textColor { normal[.foregroundColor] = UIColor(textColor) }
+      if let font { normal[.font] = font }
+      control.setTitleTextAttributes(normal, for: .normal)
+    }
+    if selectedTextColor != nil || font != nil {
+      var selected = control.titleTextAttributes(for: .selected) ?? [:]
+      if let selectedTextColor { selected[.foregroundColor] = UIColor(selectedTextColor) }
+      if let font { selected[.font] = font }
+      control.setTitleTextAttributes(selected, for: .selected)
+    }
+  }
+
+  /// The segmented control in the same hosting view as `view`.
+  private static func segmentedControl(near view: UIView) -> UISegmentedControl? {
+    var root = view
+    while let parent = root.superview, !(root.next is UIViewController) { root = parent }
+    return firstSegmentedControl(in: root)
+  }
+
+  private static func firstSegmentedControl(in view: UIView) -> UISegmentedControl? {
+    if let control = view as? UISegmentedControl { return control }
+    for subview in view.subviews {
+      if let control = firstSegmentedControl(in: subview) { return control }
+    }
+    return nil
   }
 }
 

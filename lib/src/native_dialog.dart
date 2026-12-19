@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'config.dart';
+import 'widgets/glassy_view.dart' show themedStyle;
 
 const _channel = MethodChannel('glassy_ui_ios/system');
 
@@ -29,6 +30,11 @@ String? _colorScheme(BuildContext? context) => context == null
     : Theme.of(context).brightness == .dark
     ? 'dark'
     : 'light';
+
+/// The themed style, so native text follows `GlassTheme` and the app's
+/// `MediaQuery.boldText`.
+Map<String, Object?>? _style(BuildContext? context) =>
+    context == null ? null : themedStyle(context, null).toMap();
 
 /// Native `UIAlertController` alerts, action sheets and prompts.
 ///
@@ -160,6 +166,7 @@ abstract final class NativeDialog {
     if (_isIOS) {
       return _channel.invokeMethod<String>('showPrompt', {
         'colorScheme': _colorScheme(context),
+        'textStyle': _style(context),
         'title': title,
         'message': message,
         'placeholder': placeholder,
@@ -214,6 +221,7 @@ abstract final class NativeDialog {
   ) => _channel.invokeMethod<String>('showAlert', {
     'style': style,
     'colorScheme': _colorScheme(context),
+    'textStyle': _style(context),
     'title': title,
     'message': message,
     'actions': actions.map((action) => action.toMap()).toList(),
@@ -257,6 +265,7 @@ abstract final class NativeSheet {
     if (_isIOS) {
       return _channel.invokeMethod<String>('showSheet', {
         'colorScheme': _colorScheme(context),
+        'textStyle': _style(context),
         'title': title,
         'message': message,
         'items': items.map((item) => item.toMap()).toList(),
@@ -341,6 +350,7 @@ abstract final class NativeToast {
     if (_isIOS) {
       await _channel.invokeMethod<void>('showToast', {
         'colorScheme': _colorScheme(context),
+        'textStyle': _style(context),
         'message': message,
         'symbol': icon,
         'position': position.name,

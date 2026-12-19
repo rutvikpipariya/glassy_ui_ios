@@ -30,6 +30,7 @@ struct GlassyButton: NativeComponent {
 /// Single circular glass icon button.
 ///
 /// - `image`: icon (default circle); `extra.prominent`: filled glass; `extra.iconSize`
+/// - `extra.iconColor`: icon color (default: the button style's color)
 /// - `extra.label`: VoiceOver label
 /// - Events: `tap`
 struct GlassyIconButton: NativeComponent {
@@ -41,7 +42,8 @@ struct GlassyIconButton: NativeComponent {
     GlassIconButton(
       image: config.image ?? .system("circle"),
       prominent: config.extra("prominent", or: false),
-      size: config.extra("iconSize", or: 18.0)
+      size: config.extra("iconSize", or: 18.0),
+      iconColor: config.extraColor("iconColor")
     ) { context.emit("tap") }
       .accessibilityLabel(config.extra("label", or: ""))
       .frame(maxWidth: .infinity, maxHeight: .infinity)

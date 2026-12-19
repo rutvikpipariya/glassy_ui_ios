@@ -44,6 +44,7 @@ final class NativeComponentPlatformView: NSObject, FlutterPlatformView {
     let hosting = UIHostingController(rootView: root)
     hosting.view.backgroundColor = .clear
     hosting.overrideUserInterfaceStyle = config.style.userInterfaceStyle
+    hosting.applyNativeTraits(config.style)
     // Flutter creates platform views with a zero frame. Starting from a real
     // size lets navigation bars compute their layout margins correctly
     // (otherwise large titles can end up flush with the leading edge).
@@ -69,6 +70,7 @@ final class NativeComponentPlatformView: NSObject, FlutterPlatformView {
       if config != context.config {
         context.config = config
         container.hosting.overrideUserInterfaceStyle = config.style.userInterfaceStyle
+        container.hosting.applyNativeTraits(config.style)
       }
       result(nil)
     case "command":

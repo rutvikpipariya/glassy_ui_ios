@@ -221,6 +221,9 @@ struct GlassyMenuButton: NativeComponent {
 /// Pop-up button showing the current choice (`Menu` + `Picker`).
 ///
 /// - `items`: options; `value`: selected id; `title`: optional label in front
+/// - `placeholder`: shown while nothing is selected
+/// - `extra.overlay`: an invisible button filling the view, laid over a
+///   Flutter widget, that opens the menu where it is tapped
 /// - Events: `change(itemId)`
 struct GlassyPopupButton: NativeComponent {
   static let componentId = "glassy-popup-button"
@@ -231,24 +234,40 @@ struct GlassyPopupButton: NativeComponent {
 
   var body: some View {
     let options = config.items ?? []
-    HStack {
-      if let title = config.title {
-        Text(title).foregroundStyle(style.foreground ?? .primary)
-        Spacer()
-      }
-      Menu {
-        Picker(config.title ?? "", selection: context.binding($selection)) {
-          ForEach(options) { NativeItemLabel($0).tag($0.id) }
+    let initial = config.value?.string ?? (config.placeholder == nil ? options.first?.id : nil) ?? ""
+    Group {
+      if config.extra("overlay", or: false) {
+        Menu { picker(options) } label: {
+          Color.clear
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
         }
-      } label: {
-        HStack(spacing: 4) {
-          Text(options.first { $0.id == selection }?.title ?? "")
-          Image(systemName: "chevron.up.chevron.down").font(.caption)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel(options.first { $0.id == selection }?.title ?? config.placeholder ?? "")
+      } else {
+        HStack {
+          if let title = config.title {
+            Text(title).foregroundStyle(style.foreground ?? .primary)
+            Spacer()
+          }
+          Menu { picker(options) } label: {
+            HStack(spacing: 4) {
+              Text(options.first { $0.id == selection }?.title ?? config.placeholder ?? "")
+              Image(systemName: "chevron.up.chevron.down").font(.caption)
+            }
+          }
+          .nativeButtonStyle()
         }
       }
-      .nativeButtonStyle()
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .seed($selection, from: config.value?.string ?? options.first?.id ?? "")
+    .seed($selection, from: initial)
+  }
+
+  private func picker(_ options: [NativeItem]) -> some View {
+    Picker(config.title ?? "", selection: context.binding($selection)) {
+      ForEach(options) { NativeItemLabel($0).tag($0.id) }
+    }
   }
 }
