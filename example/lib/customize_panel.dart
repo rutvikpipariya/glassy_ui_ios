@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:glassy_ui_ios/glassy_ui_ios.dart';
 
 /// Background choices offered by the customize panel.
-enum BackgroundChoice { backdrop, system, solid, gradient }
+enum BackgroundChoice { calm, backdrop, system, solid, gradient }
 
 /// Editable subset of [NativeComponentConfig] used by the example app.
 class Customization {
@@ -10,7 +10,7 @@ class Customization {
     this.title = '',
     this.symbol = '',
     this.tint,
-    this.background = .backdrop,
+    this.background = .calm,
     this.cornerRadius,
     this.glass = .regular,
     this.colorScheme,
@@ -48,12 +48,21 @@ class Customization {
     );
   }
 
-  NativeComponentConfig toConfig() {
+  /// The config for these choices, with a quiet background that suits
+  /// [brightness] unless another one is chosen.
+  NativeComponentConfig toConfig(Brightness brightness) {
     return NativeComponentConfig(
       title: title.isEmpty ? null : title,
       image: symbol.isEmpty ? null : .symbol(symbol),
+      extra: background == .calm ? const {'calmPlaceholders': true} : const {},
       style: NativeStyle(
-        tintColor: tint,
+        tintColor:
+            tint ??
+            (background == .calm
+                ? brightness == .dark
+                      ? const Color(0xFF6FA8E8)
+                      : const Color(0xFF2F6FB5)
+                : null),
         cornerRadius: cornerRadius,
         glass: glass,
         colorScheme: colorScheme,
@@ -61,7 +70,11 @@ class Customization {
         showBackdrop: background == .backdrop,
         backgroundColor: background == .solid ? const Color(0xFF0F766E) : null,
         backgroundGradient: background == .gradient
-            ? const [Color(0xFF0EA5E9), Color(0xFF6366F1), Color(0xFFEC4899)]
+            ? const [Color(0xFF1E3A5F), Color(0xFF4F7CAC)]
+            : background == .calm
+            ? brightness == .dark
+                  ? const [Color(0xFF111B2B), Color(0xFF2C4468)]
+                  : const [Color(0xFFF1F5FA), Color(0xFFC9D8EA)]
             : null,
       ),
     );

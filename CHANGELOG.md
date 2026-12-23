@@ -1,3 +1,72 @@
+## 1.0.0
+
+**The first stable release: build a complete iOS-style app, not just single controls.**
+
+Safe to update: nothing was removed or renamed, everything new is optional, and
+your existing widgets look and work as they did in 0.8.0. From now on, a change
+that breaks your code will only come in a new major version.
+
+To update, set `glassy_ui_ios: ^1.0.0` in `pubspec.yaml`.
+
+**Build whole screens**
+
+* `GlassTabScaffold`: a tabbed app in one widget. It remembers each page,
+  shrinks the bar while scrolling down, can show a small widget above the bar
+  (`accessory`), and can be switched from code (`controller`).
+* `GlassAppBar`: a clear app bar with floating glass buttons. The back or close
+  button appears on its own, and the title stays readable over your content.
+* `GlassSheet.show`: your own Flutter widgets in a glass sheet that moves above
+  the keyboard and returns a result.
+
+**Use glass and menus with your own widgets**
+
+* `GlassSurface`: native glass behind any Flutter widget.
+* `GlassMenuAnchor`: a native menu on any Flutter widget, on tap or long press.
+
+**Customize more**
+
+* `GlassTabBar`: `barStyle` sets colors, icon size, title size and whether
+  titles show. `minimized` shrinks the bar, and `action` adds a separate round
+  button.
+* `NativeItem.selectedSymbol`: a different icon for the selected tab.
+* `GlassButton`: `loading`, `iconAtEnd`, `foregroundColor` and `cornerRadius`.
+
+**Easier in real projects**
+
+* Widgets now work inside `IntrinsicHeight`, `IntrinsicWidth`, `Table` and
+  aligned rows, where many of them failed before. Their Android versions also
+  work in a plain `Row`.
+* `GlassTextFieldController`: read or change the `text`. Create it with `text:`
+  to keep what was typed when a list scrolls the field away.
+* Text fields follow Flutter's focus: `unfocus()` hides the keyboard, `next`
+  goes to the next field, and the page scrolls so the field stays visible.
+* `GlassTextField`: `autofocus` and `textInputAction`.
+* `NativeItem.section`: a shorter way to write the groups of a `GlassList`.
+* Fewer debug tips: a widget that already fits its content no longer prints one.
+
+**Behavior to know about**
+
+* If your app rebuilds without accepting a change, the control goes back to
+  your value, like Flutter's own `Switch`. Before, a native switch could show
+  "on" while your app said "off". If you save to a server first, update the
+  value right away and undo it if saving fails.
+
+**Easier to learn**
+
+* A much shorter README that starts with a screen you can paste and run. Full
+  guides, examples, videos and screenshots are in `doc/`.
+* Short, explained examples in the pub.dev Example tab.
+* A small travel app in the example project shows the new widgets together.
+* New screenshots and videos for every component.
+* A page that lists the matching widget if you come from another glass package.
+
+**Corrected**
+
+* The docs said glass can't show the Flutter content behind it. `Glass…`
+  widgets do, and the docs now say so.
+
+Checked on the iOS 27.3 simulator.
+
 ## 0.8.0
 
 Additive release: existing code looks and behaves as in 0.7.0.

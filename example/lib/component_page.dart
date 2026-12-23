@@ -3,7 +3,7 @@ import 'package:glassy_ui_ios/glassy_ui_ios.dart';
 
 import 'customize_panel.dart';
 import 'code_sheet.dart';
-import 'main.dart' show screenshotMode;
+import 'main.dart' show autoplayMode, autoplayOnce, screenshotMode;
 
 /// Hosts one native component with a live customize panel and an event log.
 class ComponentPage extends StatefulWidget {
@@ -24,9 +24,25 @@ class _ComponentPageState extends State<ComponentPage> {
   final _events = <NativeEvent>[];
   NativeComponentController? _controller;
   Customization _customization = const Customization();
-  late NativeComponentConfig _config = _customization.toConfig();
+  late NativeComponentConfig _config;
   // Collapsed when launched for screenshots.
   bool _logExpanded = !screenshotMode;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _config = _customization.toConfig(Theme.of(context).brightness);
+  }
+
+  /// Repeats the component's main action while a demo is recorded.
+  Future<void> _autoplay(NativeComponentController controller) async {
+    await Future<void>.delayed(const Duration(seconds: 2));
+    while (mounted) {
+      await controller.trigger();
+      if (autoplayOnce) return;
+      await Future<void>.delayed(const Duration(milliseconds: 1700));
+    }
+  }
 
   void _onEvent(NativeEvent event) {
     setState(() {
@@ -46,7 +62,7 @@ class _ComponentPageState extends State<ComponentPage> {
           value: _customization,
           onChanged: (value) => setState(() {
             _customization = value;
-            _config = value.toConfig();
+            _config = value.toConfig(Theme.of(context).brightness);
           }),
         ),
       ),
@@ -62,74 +78,87 @@ class _ComponentPageState extends State<ComponentPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(type.title),
-        actions: [
-          IconButton(
-            tooltip: 'Code',
-            icon: const Icon(Icons.code),
-            onPressed: () => CodeSheet.show(context, type),
-          ),
-          IconButton(
-            tooltip: 'Customize',
-            icon: const Icon(Icons.tune),
-            onPressed: _customize,
-          ),
-          if (type.triggerLabel != null)
-            IconButton(
-              tooltip: 'Reset',
-              icon: const Icon(Icons.restart_alt),
-              onPressed: controller?.reset,
-            ),
-        ],
+        actions: screenshotMode
+            ? null
+            : [
+                IconButton(
+                  tooltip: 'Code',
+                  icon: const Icon(Icons.code),
+                  onPressed: () => CodeSheet.show(context, type),
+                ),
+                IconButton(
+                  tooltip: 'Customize',
+                  icon: const Icon(Icons.tune),
+                  onPressed: _customize,
+                ),
+                if (type.triggerLabel != null)
+                  IconButton(
+                    tooltip: 'Reset',
+                    icon: const Icon(Icons.restart_alt),
+                    onPressed: controller?.reset,
+                  ),
+              ],
       ),
       body: Column(
         children: [
-          Material(
-            color: scheme.surfaceContainerHighest,
-            child: Padding(
-              padding: const .fromLTRB(16, 8, 8, 8),
-              child: Row(
-                children: [
-                  Icon(
-                    widget.liquidGlass ? Icons.blur_on : Icons.layers,
-                    size: 18,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      type.nativeApi,
-                      style: Theme.of(context).textTheme.bodySmall,
-                      maxLines: 2,
-                      overflow: .ellipsis,
+          if (!screenshotMode)
+            Material(
+              color: scheme.surfaceContainerHighest,
+              child: Padding(
+                padding: const .fromLTRB(16, 8, 8, 8),
+                child: Row(
+                  children: [
+                    Icon(
+                      widget.liquidGlass ? Icons.blur_on : Icons.layers,
+                      size: 18,
+                      color: scheme.primary,
                     ),
-                  ),
-                  if (type.triggerLabel != null)
-                    FilledButton.tonalIcon(
-                      onPressed: controller == null
-                          ? null
-                          : () => controller.trigger(),
-                      icon: const Icon(Icons.send, size: 16),
-                      label: Text(type.triggerLabel!),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        type.nativeApi,
+                        style: Theme.of(context).textTheme.bodySmall,
+                        maxLines: 2,
+                        overflow: .ellipsis,
+                      ),
                     ),
-                ],
+                    if (type.triggerLabel != null)
+                      FilledButton.tonalIcon(
+                        onPressed: controller == null
+                            ? null
+                            : () => controller.trigger(),
+                        icon: const Icon(Icons.send, size: 16),
+                        label: Text(type.triggerLabel!),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
           Expanded(
             child: NativeComponent(
               type: type,
-              config: _config,
+              config:
+                  type == .glassMorphing && _customization.background == .calm
+                  ? _config.copyWith(
+                      style: _config.style.copyWith(
+                        glassTint: const Color(0x8C2F6FB5),
+                      ),
+                    )
+                  : _config,
               onEvent: _onEvent,
-              onCreated: (controller) =>
-                  setState(() => _controller = controller),
+              onCreated: (controller) {
+                setState(() => _controller = controller);
+                if (autoplayMode) _autoplay(controller);
+              },
             ),
           ),
-          _EventLog(
-            events: _events,
-            expanded: _logExpanded,
-            onToggle: () => setState(() => _logExpanded = !_logExpanded),
-            onClear: () => setState(_events.clear),
-          ),
+          if (!screenshotMode)
+            _EventLog(
+              events: _events,
+              expanded: _logExpanded,
+              onToggle: () => setState(() => _logExpanded = !_logExpanded),
+              onClear: () => setState(_events.clear),
+            ),
         ],
       ),
     );

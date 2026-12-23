@@ -30,6 +30,10 @@ class GlassButton extends StatelessWidget {
     this.height = 50,
     this.style,
     this.fallback,
+    this.loading = false,
+    this.iconAtEnd = false,
+    this.foregroundColor,
+    this.cornerRadius,
   }) : assert(label != null || icon != null);
 
   /// Called when the button is tapped; `null` disables the button.
@@ -60,18 +64,39 @@ class GlassButton extends StatelessWidget {
   /// Shown on platforms other than iOS. Defaults to a Material button.
   final Widget? fallback;
 
+  /// Show a spinner instead of the content and ignore taps. The button keeps
+  /// its size, so nothing around it moves.
+  final bool loading;
+
+  /// Put [icon] after [label] instead of before it.
+  final bool iconAtEnd;
+
+  /// Color of the label and icon.
+  final Color? foregroundColor;
+
+  /// Corner radius; `null` keeps the system shape.
+  final double? cornerRadius;
+
   @override
   Widget build(BuildContext context) {
-    final child = icon == null
+    final onPressed = loading ? null : this.onPressed;
+    final child = loading
+        ? const SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : icon == null
         ? Text(label ?? '')
         : label == null
         ? materialImage(icon, size: 20)
         : Row(
             mainAxisSize: .min,
             children: [
-              materialImage(icon, size: 18),
-              const SizedBox(width: 8),
+              if (!iconAtEnd) materialImage(icon, size: 18),
+              if (!iconAtEnd) const SizedBox(width: 8),
               Text(label!),
+              if (iconAtEnd) const SizedBox(width: 8),
+              if (iconAtEnd) materialImage(icon, size: 18),
             ],
           );
     return GlassyView(
@@ -79,23 +104,50 @@ class GlassButton extends StatelessWidget {
       width: width,
       height: height,
       fitWidth: textWidth(context, label) + (icon == null ? 40 : 66),
-      enabled: onPressed != null,
+      enabled: this.onPressed != null,
       style: (style ?? const NativeStyle()).copyWith(controlSize: size),
       fallback:
           fallback ??
           (prominent
-              ? FilledButton(onPressed: onPressed, child: child)
-              : OutlinedButton(onPressed: onPressed, child: child)),
+              ? FilledButton(
+                  onPressed: onPressed,
+                  style: _shape(FilledButton.styleFrom),
+                  child: child,
+                )
+              : OutlinedButton(
+                  onPressed: onPressed,
+                  style: _shape(OutlinedButton.styleFrom),
+                  child: child,
+                )),
       config: NativeComponentConfig(
         title: label,
         image: icon,
-        extra: {'prominent': prominent},
+        extra: {
+          'prominent': prominent,
+          if (loading) 'loading': true,
+          if (iconAtEnd) 'iconAtEnd': true,
+          if (foregroundColor != null)
+            'foregroundColor': foregroundColor!.toARGB32(),
+          'cornerRadius': ?cornerRadius,
+        },
       ),
       onEvent: (event) {
         if (event.isTap) onPressed?.call();
       },
     );
   }
+
+  ButtonStyle? _shape(
+    ButtonStyle Function({Color? foregroundColor, OutlinedBorder? shape})
+    styleFrom,
+  ) => foregroundColor == null && cornerRadius == null
+      ? null
+      : styleFrom(
+          foregroundColor: foregroundColor,
+          shape: cornerRadius == null
+              ? null
+              : RoundedRectangleBorder(borderRadius: .circular(cornerRadius!)),
+        );
 }
 
 /// A circular glass icon button, e.g. for `AppBar.actions`. Set [onPressed]
@@ -423,14 +475,7 @@ class GlassAvatarButton extends StatelessWidget {
           fallback ??
           PopupMenuButton<String>(
             onSelected: onSelected,
-            itemBuilder: (_) => [
-              for (final item in items)
-                PopupMenuItem(
-                  value: item.id ?? item.title,
-                  enabled: item.enabled,
-                  child: Text(item.title),
-                ),
-            ],
+            itemBuilder: (_) => materialMenuEntries(items),
             child: CircleAvatar(
               radius: size / 2,
               backgroundColor: style?.tintColor,

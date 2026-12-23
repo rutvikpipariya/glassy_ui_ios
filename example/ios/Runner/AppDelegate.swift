@@ -18,7 +18,7 @@ import UIKit
       let channel = FlutterMethodChannel(name: "glassy_ui_ios_example/launch", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
         let environment = ProcessInfo.processInfo.environment
-        result(call.method == "environment" ? ["COMPONENT": environment["COMPONENT"], "SCREENSHOT": environment["SCREENSHOT"]] : nil)
+        result(call.method == "environment" ? ["COMPONENT": environment["COMPONENT"], "SCREENSHOT": environment["SCREENSHOT"], "AUTOPLAY": environment["AUTOPLAY"]] : nil)
       }
     }
   }

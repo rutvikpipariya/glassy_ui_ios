@@ -231,26 +231,36 @@ class GlassPopupButton extends StatelessWidget {
           DropdownMenuItem(value: i, child: Text(items[i].title)),
       ],
     );
+    final fitWidth =
+        textWidth(context, label) +
+        items.fold<double>(
+          0,
+          (widest, item) => widest > textWidth(context, item.title)
+              ? widest
+              : textWidth(context, item.title),
+        ) +
+        80;
     return GlassyView(
       id: 'glassy-popup-button',
+      controlled: true,
       width: width,
       height: height,
-      fitWidth:
-          textWidth(context, label) +
-          items.fold<double>(
-            0,
-            (widest, item) => widest > textWidth(context, item.title)
-                ? widest
-                : textWidth(context, item.title),
-          ) +
-          80,
+      fitWidth: fitWidth,
       enabled: onChanged != null,
       style: style,
       fallback:
           fallback ??
           (label == null
               ? dropdown
-              : Row(children: [Text(label!), const Spacer(), dropdown])),
+              : fitFallback(
+                  fitWidth + 24,
+                  Row(
+                    children: [
+                      Expanded(child: Text(label!)),
+                      dropdown,
+                    ],
+                  ),
+                )),
       config: NativeComponentConfig(
         title: label,
         placeholder: placeholder,
@@ -288,6 +298,7 @@ class GlassPopupButton extends StatelessWidget {
         Positioned.fill(
           child: GlassyView(
             id: 'glassy-popup-button',
+            controlled: true,
             enabled: onChanged != null,
             style: style,
             fallback: fallback,

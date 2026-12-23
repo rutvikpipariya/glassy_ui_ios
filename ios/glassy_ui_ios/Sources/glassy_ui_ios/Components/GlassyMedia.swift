@@ -81,7 +81,7 @@ struct GlassyPlayPause: NativeComponent {
       .frame(width: proxy.size.width, height: proxy.size.height)
     }
     .accessibilityLabel(playing ? "Pause" : "Play")
-    .seed($playing, from: config.bool(or: false))
+    .controlled($playing, by: config.bool(or: false))
   }
 }
 
@@ -109,7 +109,7 @@ struct GlassyMediaControls: NativeComponent {
     .padding(.vertical, 12)
     .nativeGlass(interactive: true)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .seed($playing, from: config.bool(or: false))
+    .controlled($playing, by: config.bool(or: false))
   }
 
   private func control(_ symbol: String, size: CGFloat = 22, label: String, action: @escaping () -> Void) -> some View {

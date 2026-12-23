@@ -387,6 +387,7 @@ class NativeItem {
     this.enabled = true,
     this.children = const [],
     this.tintColor,
+    this.selectedSymbol,
   });
 
   /// Shorthand for an item with an SF Symbol: `NativeItem.symbol('Home', 'house')`.
@@ -401,7 +402,21 @@ class NativeItem {
     this.enabled = true,
     this.children = const [],
     this.tintColor,
+    this.selectedSymbol,
   }) : image = null;
+
+  /// A titled group of rows for `GlassList`. An empty [title] shows no header.
+  const NativeItem.section(this.title, this.children)
+    : id = null,
+      subtitle = null,
+      image = null,
+      symbol = null,
+      role = .normal,
+      badge = null,
+      selected = false,
+      enabled = true,
+      tintColor = null,
+      selectedSymbol = null;
 
   /// Plain text items, one per title: the quickest way to fill a segmented
   /// control, pop-up button, wheel picker or menu.
@@ -453,6 +468,10 @@ class NativeItem {
 
   /// Color of the item where supported, e.g. the icon of a `GlassList` row.
   final Color? tintColor;
+
+  /// SF Symbol shown while the item is the selected tab of a `GlassTabBar`,
+  /// for example `house.fill` for `house`. Other widgets ignore it.
+  final String? selectedSymbol;
 
   /// Encodes this object for the platform channel.
   Map<String, Object?> toMap() => _compact({

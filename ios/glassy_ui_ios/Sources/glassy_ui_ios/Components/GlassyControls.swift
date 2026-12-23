@@ -31,7 +31,7 @@ struct GlassySegmentedControl: NativeComponent {
       )
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .seed($selection, from: config.value?.string ?? segments.first?.id ?? "")
+    .controlled($selection, by: config.value?.string ?? segments.first?.id ?? "")
   }
 }
 
@@ -123,7 +123,7 @@ struct GlassySwitch: NativeComponent {
       .labelsHidden(config.title == nil)
       .foregroundStyle(style.foreground ?? .primary)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-      .seed($isOn, from: config.bool(or: false))
+      .controlled($isOn, by: config.bool(or: false))
   }
 }
 
@@ -161,7 +161,7 @@ struct GlassyStepper: NativeComponent {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .accessibilityElement(children: .contain)
     .accessibilityValue(value.formatted())
-    .seed($value, from: config.double(or: range.lowerBound))
+    .controlled($value, by: config.double(or: range.lowerBound))
   }
 
   private func set(_ newValue: Double, in range: ClosedRange<Double>) {
@@ -278,7 +278,7 @@ struct GlassyCheckbox: NativeComponent {
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(checked ? .isSelected : [])
-    .seed($checked, from: config.bool(or: false))
+    .controlled($checked, by: config.bool(or: false))
   }
 }
 
@@ -307,7 +307,7 @@ struct GlassyChip: NativeComponent {
     .nativeButtonStyle(prominent: selected)
     .accessibilityAddTraits(selected ? .isSelected : [])
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .seed($selected, from: config.bool(or: false))
+    .controlled($selected, by: config.bool(or: false))
   }
 }
 

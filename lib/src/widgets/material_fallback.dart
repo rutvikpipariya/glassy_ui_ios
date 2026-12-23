@@ -132,3 +132,25 @@ Widget materialImage(
   }
   return Icon(materialIcon(image, orElse: orElse), size: size);
 }
+
+/// [items] as Material menu entries; nested `children` follow their title.
+List<PopupMenuEntry<String>> materialMenuEntries(List<NativeItem> items) => [
+  for (final item in items)
+    if (item.children.isNotEmpty) ...[
+      PopupMenuItem(enabled: false, child: Text(item.title)),
+      ...materialMenuEntries(item.children),
+    ] else
+      PopupMenuItem(
+        value: item.id ?? item.title,
+        enabled: item.enabled,
+        child: Row(
+          children: [
+            if (item.icon != null) ...[
+              materialImage(item.icon, size: 20),
+              const SizedBox(width: 12),
+            ],
+            Expanded(child: Text(item.title)),
+          ],
+        ),
+      ),
+];

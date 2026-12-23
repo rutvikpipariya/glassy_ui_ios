@@ -347,7 +347,9 @@ struct AvatarActionButtonComponent: NativeComponent {
         .font(.caption.weight(.bold))
         .foregroundStyle(.white)
         .frame(width: 32, height: 32)
-        .background(LinearGradient(colors: [.purple, .pink], startPoint: .top, endPoint: .bottom), in: Circle())
+        .background(LinearGradient(
+          colors: config.extra("calmPlaceholders", or: false) ? [PlaceholderTile.calmColor(3), PlaceholderTile.calmColor(0)] : [.purple, .pink],
+          startPoint: .top, endPoint: .bottom), in: Circle())
     }
   }
 }

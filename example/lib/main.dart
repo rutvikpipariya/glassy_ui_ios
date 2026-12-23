@@ -3,12 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:glassy_ui_ios/glassy_ui_ios.dart';
 
 import 'component_page.dart';
+import 'showcase.dart';
 import 'widgets_gallery.dart';
 
 void main() => runApp(const NativeComponentsApp());
 
 /// Whether the app was launched to capture screenshots (collapses the event log).
 bool screenshotMode = false;
+
+/// Repeats a component's action, for recordings (`AUTOPLAY=1`).
+bool autoplayMode = false;
+
+/// Runs the action only once (`AUTOPLAY=once`).
+bool autoplayOnce = false;
 
 /// Launch environment provided by the example's AppDelegate.
 abstract final class LaunchEnvironment {
@@ -37,9 +44,12 @@ class NativeComponentsApp extends StatelessWidget {
     return MaterialApp(
       title: 'iOS Native Components',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+      theme: ThemeData(
+        colorSchemeSeed: const Color(0xFF2F6FB5),
+        useMaterial3: true,
+      ),
       darkTheme: ThemeData(
-        colorSchemeSeed: Colors.indigo,
+        colorSchemeSeed: const Color(0xFF2F6FB5),
         brightness: .dark,
         useMaterial3: true,
       ),
@@ -132,6 +142,18 @@ class _CatalogPageState extends State<CatalogPage> {
       final environment = await LaunchEnvironment.read();
       id = environment['COMPONENT'] ?? '';
       screenshotMode = environment['SCREENSHOT'] == '1';
+      autoplayOnce = environment['AUTOPLAY'] == 'once';
+      autoplayMode = autoplayOnce || environment['AUTOPLAY'] == '1';
+    }
+    if (id.startsWith('showcase')) {
+      final demo = id.split('-').skip(1).firstOrNull;
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted) {
+        await Navigator.of(context, rootNavigator: true).push(
+          MaterialPageRoute<void>(builder: (_) => ShowcasePage(demo: demo)),
+        );
+      }
+      return;
     }
     final type = NativeComponentType.byId(id);
     if (type == null) return;

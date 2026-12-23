@@ -6,8 +6,8 @@ import SwiftUI
 enum GlassyWidgets {
   static let all: [any NativeComponent.Type] = [
     // Navigation & menus
-    GlassyTabBar.self, GlassyToolbar.self,
-    GlassyMenuButton.self, GlassyPopupButton.self,
+    GlassyTabBar.self, GlassyToolbar.self, GlassySurface.self,
+    GlassyMenuButton.self, GlassyPopupButton.self, GlassyMenuAnchor.self,
     // Lists
     GlassyList.self,
     // Buttons
@@ -161,7 +161,12 @@ private struct GlassyListRow: View {
 ///
 /// - `items`: tabs (use `badge`); `value`: selected tab id
 /// - `extra.expandable`: only the selected tab shows its title
-/// - Commands: `trigger` selects the next tab; Events: `change(itemId)`
+/// - `extra.minimized`: shrink to a circle with the selected tab's icon
+/// - `extra.actionSymbol`, `extra.actionTitle`: separate round button
+/// - `extra`: `selectedColor`, `unselectedColor`, `indicatorColor`,
+///   `badgeColor`, `iconSize`, `labelSize`, `showLabels`, `selectedSymbols`
+/// - Commands: `trigger` selects the next tab
+/// - Events: `change(itemId)`, `expand` (minimized bar tapped), `action`
 struct GlassyTabBar: NativeComponent {
   static let componentId = "glassy-tab-bar"
   @EnvironmentObject private var context: ComponentContext
@@ -173,31 +178,60 @@ struct GlassyTabBar: NativeComponent {
   var body: some View {
     let tabs = config.items ?? []
     let expandable = config.extra("expandable", or: false)
-    HStack(spacing: 0) {
-      ForEach(tabs) { tab in
-        Button { select(tab.id) } label: {
-          GlassyTabItem(
-            tab: tab,
-            isSelected: tab.id == selection,
-            showsTitle: !expandable || tab.id == selection,
-            namespace: namespace
-          )
+    let minimized = config.extra("minimized", or: false)
+    let barHeight = CGFloat(config.extra("barHeight", or: 64.0))
+    HStack(spacing: 8) {
+      HStack(spacing: 0) {
+        ForEach(minimized ? tabs.filter { $0.id == selection } : tabs) { tab in
+          Button {
+            if minimized { context.emit("expand") } else { select(tab.id) }
+          } label: {
+            GlassyTabItem(
+              tab: tab,
+              isSelected: tab.id == selection,
+              showsTitle: !minimized && config.extra("showLabels", or: true) && (!expandable || tab.id == selection),
+              selectedSymbol: selectedSymbol(tab.id),
+              namespace: namespace
+            )
+          }
+          .buttonStyle(.plain)
+          .frame(maxWidth: expandable && tab.id != selection ? 64 : .infinity)
+        }
+      }
+      .padding(4)
+      .frame(width: minimized ? barHeight : nil)
+      .nativeGlass(interactive: true)
+      if minimized { Spacer(minLength: 0) }
+      if let symbol = config.extra["actionSymbol"]?.string {
+        Button { context.emit("action") } label: {
+          Image(systemName: symbol)
+            .font(.system(size: 20, weight: .medium))
+            .foregroundStyle(style.foreground ?? .primary)
+            .frame(width: barHeight)
+            .frame(maxHeight: .infinity)
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: expandable && tab.id != selection ? 64 : .infinity)
+        .nativeGlass(interactive: true)
+        .accessibilityLabel(config.extra("actionTitle", or: ""))
       }
     }
-    .padding(4)
-    .nativeGlass(interactive: true)
+    .animation(.bouncy, value: minimized)
     .padding(.horizontal, style.padding ?? 16)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .ignoresSafeArea()
-    .seed($selection, from: config.value?.string ?? tabs.first?.id ?? "")
+    .controlled($selection, by: config.value?.string ?? tabs.first?.id ?? "")
     .onNativeCommand { command in
       guard command.name == "trigger", !tabs.isEmpty else { return }
       let index = tabs.firstIndex { $0.id == selection } ?? 0
       select(tabs[(index + 1) % tabs.count].id)
     }
+  }
+
+  private func selectedSymbol(_ id: String) -> String? {
+    let symbols = config.extra("selectedSymbols", or: [])
+    guard id == selection, let index = Int(id), symbols.indices.contains(index), !symbols[index].isEmpty else { return nil }
+    return symbols[index]
   }
 
   private func select(_ id: String) {
@@ -209,16 +243,18 @@ struct GlassyTabBar: NativeComponent {
 /// One tab: icon, title, optional badge and the sliding selection capsule.
 private struct GlassyTabItem: View {
   @Environment(\.nativeStyle) private var style
+  @Environment(\.nativeConfig) private var config
   let tab: NativeItem
   let isSelected: Bool
   let showsTitle: Bool
+  let selectedSymbol: String?
   let namespace: Namespace.ID
 
   var body: some View {
     VStack(spacing: 2) {
-      NativeIcon(tab.image, size: 20)
+      NativeIcon(selectedSymbol.map { .system($0) } ?? tab.image, size: CGFloat(config.extra("iconSize", or: 20.0)))
       if showsTitle {
-        Text(tab.title).font(.caption2.weight(.medium)).lineLimit(1)
+        Text(tab.title).font(labelFont).lineLimit(1)
       }
     }
     .foregroundStyle(foreground)
@@ -231,15 +267,21 @@ private struct GlassyTabItem: View {
     .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
   }
 
+  private var labelFont: Font {
+    guard let size = config.extra["labelSize"]?.double else { return .caption2.weight(.medium) }
+    return .system(size: size, weight: .medium)
+  }
+
   private var foreground: AnyShapeStyle {
-    isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(style.foreground ?? .primary)
+    if let color = config.extraColor(isSelected ? "selectedColor" : "unselectedColor") { return AnyShapeStyle(color) }
+    return isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(style.foreground ?? .primary)
   }
 
   @ViewBuilder
   private var selectionCapsule: some View {
     if isSelected {
       Capsule()
-        .fill(.tint.opacity(0.15))
+        .fill(config.extraColor("indicatorColor").map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tint.opacity(0.15)))
         .matchedGeometryEffect(id: "selection", in: namespace)
     }
   }
@@ -251,10 +293,29 @@ private struct GlassyTabItem: View {
         .font(.caption2.weight(.bold))
         .foregroundStyle(.white)
         .padding(.horizontal, 5)
-        .background(.red, in: Capsule())
+        .background(config.extraColor("badgeColor") ?? .red, in: Capsule())
         .padding(.top, 4)
         .padding(.trailing, 12)
     }
+  }
+}
+
+/// Plain glass behind a Flutter child. Flutter draws the child and handles
+/// its touches, so the glass itself is not interactive.
+///
+/// - `extra.radius`: corner radius; `extra.capsule`: fully round ends
+struct GlassySurface: NativeComponent {
+  static let componentId = "glassy-surface"
+  @Environment(\.nativeConfig) private var config
+
+  var body: some View {
+    let shape = config.extra("capsule", or: false)
+      ? AnyShape(Capsule())
+      : AnyShape(RoundedRectangle(cornerRadius: CGFloat(config.extra("radius", or: 24.0)), style: .continuous))
+    Color.clear
+      .nativeGlass(shape, interactive: false)
+      .ignoresSafeArea()
+      .accessibilityHidden(true)
   }
 }
 
@@ -326,6 +387,72 @@ struct GlassyMenuButton: NativeComponent {
   }
 }
 
+/// Invisible button behind a Flutter widget that opens a menu on command.
+/// Flutter handles the touches, so it works the same inside scroll views.
+///
+/// - `items`: menu entries (roles and nested `children` supported)
+/// - Commands: `open`
+/// - Events: `select(itemId)`; `unsupported` before iOS 17.4
+struct GlassyMenuAnchor: NativeComponent {
+  static let componentId = "glassy-menu-anchor"
+  @EnvironmentObject private var context: ComponentContext
+  @Environment(\.nativeConfig) private var config
+  @State private var button = UIButton(type: .custom)
+
+  var body: some View {
+    MenuAnchorButton(button: button, items: config.items ?? []) { context.emit("select", $0) }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .ignoresSafeArea()
+      .accessibilityHidden(true)
+      .onNativeCommand { command in
+        guard command.name == "open" else { return }
+        if #available(iOS 17.4, *) {
+          button.performPrimaryAction()
+        } else {
+          context.emit("unsupported")
+        }
+      }
+  }
+}
+
+private struct MenuAnchorButton: UIViewRepresentable {
+  let button: UIButton
+  let items: [NativeItem]
+  let onSelect: (String) -> Void
+
+  func makeUIView(context: Context) -> UIButton {
+    button.showsMenuAsPrimaryAction = true
+    return button
+  }
+
+  func updateUIView(_ button: UIButton, context: Context) {
+    button.menu = UIMenu(children: elements(items))
+  }
+
+  private func elements(_ items: [NativeItem]) -> [UIMenuElement] {
+    items.map { item in
+      guard item.children.isEmpty else {
+        return UIMenu(title: item.title, image: image(item), children: elements(item.children))
+      }
+      var attributes: UIMenuElement.Attributes = []
+      if item.role == .destructive { attributes.insert(.destructive) }
+      if !item.isEnabled { attributes.insert(.disabled) }
+      return UIAction(
+        title: item.title,
+        subtitle: item.subtitle,
+        image: image(item),
+        attributes: attributes,
+        state: item.isSelected ? .on : .off
+      ) { _ in onSelect(item.id) }
+    }
+  }
+
+  private func image(_ item: NativeItem) -> UIImage? {
+    if case .system(let name) = item.image { return UIImage(systemName: name) }
+    return item.image?.uiImage
+  }
+}
+
 /// Pop-up button showing the current choice (`Menu` + `Picker`).
 ///
 /// - `items`: options; `value`: selected id; `title`: optional label in front
@@ -370,7 +497,7 @@ struct GlassyPopupButton: NativeComponent {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .seed($selection, from: initial)
+    .controlled($selection, by: initial)
   }
 
   private func picker(_ options: [NativeItem]) -> some View {

@@ -19,6 +19,7 @@ struct GlassyTextField: NativeComponent {
       .focused($focused)
       .keyboardType(keyboard)
       .textInputAutocapitalization(keyboard == .default ? .sentences : .never)
+      .modifier(ReturnKey(name: config.extra("returnKey", or: "")))
       .onSubmit { context.emit("submit", text) }
       .foregroundStyle(style.foreground ?? .primary)
       .padding(.horizontal, 16)
@@ -32,10 +33,17 @@ struct GlassyTextField: NativeComponent {
         case "clear":
           text = ""
           context.emit("change", "")
+        case "setText": text = command.arguments?.string ?? ""
         case "focus": focused = true
         case "unfocus": focused = false
         default: break
         }
+      }
+      .onChange(of: focused) { _, focused in context.emit("focus", focused) }
+      .task {
+        guard config.extra("autofocus", or: false) else { return }
+        try? await Task.sleep(for: .milliseconds(150))
+        focused = true
       }
   }
 
@@ -59,6 +67,25 @@ struct GlassyTextField: NativeComponent {
     case "phone": .phonePad
     case "url": .URL
     default: .default
+    }
+  }
+}
+
+/// Sets the keyboard's return key; an empty name keeps the system's.
+private struct ReturnKey: ViewModifier {
+  let name: String
+
+  func body(content: Content) -> some View {
+    switch name {
+    case "next": content.submitLabel(.next)
+    case "done": content.submitLabel(.done)
+    case "go": content.submitLabel(.go)
+    case "search": content.submitLabel(.search)
+    case "send": content.submitLabel(.send)
+    case "join": content.submitLabel(.join)
+    case "route": content.submitLabel(.route)
+    case "continueAction": content.submitLabel(.continue)
+    default: content
     }
   }
 }
@@ -105,11 +132,13 @@ struct GlassySearchBar: NativeComponent {
     .onNativeCommand { command in
       switch command.name {
       case "clear": clear()
+      case "setText": text = command.arguments?.string ?? ""
       case "focus": focused = true
       case "unfocus": focused = false
       default: break
       }
     }
+    .onChange(of: focused) { _, focused in context.emit("focus", focused) }
   }
 
   private func clear() {

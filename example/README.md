@@ -1,18 +1,28 @@
-# glassy_ui_ios example
+# glassy_ui_ios example app
 
-Catalog of all 90 `glassy_ui_ios` components, each rendered natively.
-
-- Open any component from the list.
-- **Code** (`</>`, top-right) shows copy-paste ready Dart code for that component, with its config, events and controller commands. Tap **Copy** and paste it into your app. All snippets are also in [`lib/snippets.dart`](lib/snippets.dart).
-- **Customize** (top-right) edits title, SF Symbol, tint, background, glass, corner radius, appearance and font live through `NativeComponentConfig`.
-- **Trigger** / **Reset** call `NativeComponentController.trigger()` / `reset()`.
-- The bottom panel logs every `NativeEvent` sent from Swift.
+Try every widget before you add it to your own app.
 
 ```sh
 cd example
 flutter run
 ```
 
-Requires iOS 17+ (Liquid Glass on iOS 26+) and Swift Package Manager (enabled in this example's `pubspec.yaml`).
+You need an iPhone or simulator with iOS 17 or newer. Use iOS 26 or 27 to see Liquid Glass.
 
-To open one component directly: `flutter run --dart-define=COMPONENT=glass-morphing`.
+## What you can do in the app
+
+- **Travel app demo:** open it from the Widgets tab to see the layout widgets working together.
+- **Widgets tab:** try the `Glass…` widgets, dialogs, sheets and toasts.
+- **Catalog tab:** open any of the 90 native components.
+- **Code** (`</>`): see the Dart code for a component and copy it. All of it is also in [`lib/snippets.dart`](lib/snippets.dart).
+- **Customize:** change the title, icon, colors, glass and font, and watch the component update live.
+- **Trigger** and **Reset:** control the component from Dart.
+- **Bottom panel:** see each event the component sends to Dart.
+
+To open one component right away:
+
+```sh
+flutter run --dart-define=COMPONENT=glass-morphing
+```
+
+Looking for short examples to paste? See [example.md](example.md).

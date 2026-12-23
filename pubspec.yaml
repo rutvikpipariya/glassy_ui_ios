@@ -1,8 +1,9 @@
 name: glassy_ui_ios
 description: >-
-  90 native iOS components for Flutter built with SwiftUI and UIKit. Real
-  Liquid Glass on iOS 26+, classic styling on iOS 17-18, customizable from Dart.
-version: 0.8.0
+  Native iOS 26 and 27 Liquid Glass widgets for Flutter: real SwiftUI and UIKit
+  tab bar, buttons, menus, sheets, dialogs and pickers, with Material fallbacks
+  on Android.
+version: 1.0.0
 homepage: https://github.com/rutvikpipariya/glassy_ui_ios
 repository: https://github.com/rutvikpipariya/glassy_ui_ios
 issue_tracker: https://github.com/rutvikpipariya/glassy_ui_ios/issues
@@ -12,22 +13,22 @@ topics:
   - ios
   - liquid-glass
   - swiftui
-  - ui
-  - widget
+  - cupertino
+  - glassmorphism
 
 screenshots:
-  - description: glassy_ui_ios, 90 native iOS components for Flutter.
+  - description: Real iOS controls and Liquid Glass for your Flutter app.
     path: screenshots/banner.png
-  - description: Liquid Glass morphing animation with glassEffectID.
-    path: screenshots/demo/glass-morphing.gif
-  - description: Catalog of the 90 native components.
+  - description: A glass tab bar that shrinks while scrolling.
+    path: screenshots/demo/showcase-scroll.gif
+  - description: A native menu on a Flutter widget.
+    path: screenshots/menu_anchor.png
+  - description: Your own widgets in a glass sheet.
+    path: screenshots/glass_sheet.png
+  - description: A selection of the 90 native components.
     path: screenshots/catalog.png
-  - description: GlassEffectContainer blending glass shapes on iOS 26.
-    path: screenshots/glass_container.png
-  - description: Now Playing media controls with glass.
+  - description: Media controls in dark mode.
     path: screenshots/media_controls.png
-  - description: Native toolbar with grouped glass items.
-    path: screenshots/toolbar.png
 
 environment:
   sdk: ^3.13.0

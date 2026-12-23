@@ -6,14 +6,52 @@ import '../native_component.dart';
 import '../native_pickers.dart';
 import 'glassy_view.dart';
 
-/// Commands for a [GlassTextField] or [GlassSearchBar].
+/// Reads, sets, clears or focuses a [GlassTextField] or [GlassSearchBar].
+///
+/// ```dart
+/// final name = GlassTextFieldController(text: 'Sam');
+///
+/// GlassTextField(controller: name);
+///
+/// save(name.text);  // read what the user typed
+/// name.text = '';   // or change it
+/// ```
 class GlassTextFieldController {
   /// Creates a controller; pass it to one text field or search bar.
-  GlassTextFieldController();
+  ///
+  /// With a [text] (it may be empty) the controller owns the text: the field
+  /// starts with it and keeps what was typed when a list scrolls it away.
+  GlassTextFieldController({String? text})
+    : _owned = text != null,
+      _fallback = TextEditingController(text: text);
 
   NativeComponentController? _native;
-  final _fallback = TextEditingController();
+  final TextEditingController _fallback;
   final _focus = FocusNode();
+  bool _owned;
+
+  /// The current text. Setting it does not call `onChanged`.
+  String get text => _fallback.text;
+
+  set text(String value) {
+    _owned = true;
+    _fallback.text = value;
+    _native?.send('setText', value);
+  }
+
+  /// Whether the field is being edited.
+  bool get hasFocus => _focus.hasFocus;
+
+  /// Moves to the next field. iOS ends editing before it reports the return
+  /// key, so this field may have to be the current one again first.
+  void _next() {
+    if (!_focus.hasFocus) _focus.requestFocus();
+    _focus.nextFocus();
+  }
+
+  void _typed(String value) {
+    if (value != _fallback.text) _fallback.text = value;
+  }
 
   /// Clears the text (and reports `''` through `onChanged`).
   Future<void> clear() async {
@@ -22,21 +60,97 @@ class GlassTextFieldController {
   }
 
   /// Shows the keyboard.
-  Future<void> focus() async {
-    _focus.requestFocus();
-    await _native?.send('focus');
-  }
+  Future<void> focus() async => _focus.requestFocus();
 
   /// Hides the keyboard.
-  Future<void> unfocus() async {
-    _focus.unfocus();
-    await _native?.send('unfocus');
-  }
+  Future<void> unfocus() async => _focus.unfocus();
 
   /// Releases the fallback resources.
   void dispose() {
     _fallback.dispose();
     _focus.dispose();
+  }
+}
+
+/// Connects a native field to Flutter's focus, so `unfocus()`, moving to the
+/// next field and scrolling above the keyboard work as with a `TextField`.
+class _NativeFocus extends StatefulWidget {
+  const _NativeFocus({
+    super.key,
+    required this.controller,
+    required this.builder,
+  });
+
+  final GlassTextFieldController controller;
+  final Widget Function(ValueChanged<NativeEvent> onEvent) builder;
+
+  @override
+  State<_NativeFocus> createState() => _NativeFocusState();
+}
+
+class _NativeFocusState extends State<_NativeFocus>
+    with WidgetsBindingObserver {
+  bool _nativeFocused = false;
+
+  void _onEvent(NativeEvent event) {
+    if (event.isChange) widget.controller._typed(event.stringValue ?? '');
+    if (event.name != 'focus') return;
+    final focused = _nativeFocused = event.boolValue ?? false;
+    final node = widget.controller._focus;
+    if (focused) {
+      if (!node.hasFocus) node.requestFocus();
+      _scrollAboveKeyboard();
+    } else if (node.hasFocus && node.enclosingScope?.focusedChild == node) {
+      // Not when Flutter is already moving on to another field.
+      node.unfocus();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Follows the keyboard while it opens: iOS closes it again if the field
+  /// leaves the visible area.
+  @override
+  void didChangeMetrics() {
+    if (_nativeFocused) _scrollAboveKeyboard();
+  }
+
+  void _scrollAboveKeyboard() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_nativeFocused) return;
+      Scrollable.ensureVisible(context, alignmentPolicy: .keepVisibleAtEnd);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isNativePlatform) return widget.builder(_onEvent);
+    return Focus(
+      focusNode: widget.controller._focus,
+      descendantsAreTraversable: false,
+      onFocusChange: (focused) {
+        if (focused == _nativeFocused) return;
+        // A Flutter text field takes the keyboard over by itself; closing it
+        // here would close it for that field too.
+        final next = FocusManager.instance.primaryFocus?.context;
+        if (!focused &&
+            next?.findAncestorWidgetOfExactType<EditableText>() != null) {
+          return;
+        }
+        widget.controller._native?.send(focused ? 'focus' : 'unfocus');
+      },
+      child: widget.builder(_onEvent),
+    );
   }
 }
 
@@ -86,6 +200,8 @@ class GlassTextField extends StatefulWidget {
     this.height,
     this.style,
     this.fallback,
+    this.autofocus = false,
+    this.textInputAction,
   });
 
   /// Hint shown while empty.
@@ -100,7 +216,7 @@ class GlassTextField extends StatefulWidget {
   /// Called when the user presses return.
   final ValueChanged<String>? onSubmitted;
 
-  /// Clears, focuses or unfocuses the field.
+  /// Reads or sets the text, and shows or hides the keyboard.
   final GlassTextFieldController? controller;
 
   /// Hide the text (passwords).
@@ -127,6 +243,13 @@ class GlassTextField extends StatefulWidget {
   /// Shown on platforms other than iOS. Defaults to a Material `TextField`.
   final Widget? fallback;
 
+  /// Shows the keyboard as soon as the field appears.
+  final bool autofocus;
+
+  /// Return key of the keyboard, e.g. [TextInputAction.next], which also moves
+  /// to the next field. `null` keeps the system's.
+  final TextInputAction? textInputAction;
+
   @override
   State<GlassTextField> createState() => _GlassTextFieldState();
 }
@@ -139,10 +262,15 @@ class _GlassTextFieldState extends State<GlassTextField> {
   GlassTextFieldController get _controller =>
       widget.controller ?? _ownController!;
 
+  /// Text the native field starts with; later changes are sent as commands.
+  late final String _startText = _controller.text;
+
   @override
   void initState() {
     super.initState();
-    _controller._fallback.text = widget.initialValue ?? '';
+    if (!_controller._owned) {
+      _controller._fallback.text = widget.initialValue ?? '';
+    }
   }
 
   @override
@@ -153,53 +281,80 @@ class _GlassTextFieldState extends State<GlassTextField> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassyView(
-      id: 'glassy-text-field',
-      gestureRecognizers: widget.multiline ? allGestures : const {},
-      width: widget.width,
-      height: widget.height ?? (widget.multiline ? 120 : 52),
-      fitWidth: 260,
-      enabled: widget.enabled,
-      style: widget.style,
-      fallback:
-          widget.fallback ??
-          TextField(
-            controller: _controller._fallback,
-            focusNode: _controller._focus,
-            enabled: widget.enabled,
-            obscureText: widget.obscureText,
-            maxLines: widget.multiline ? null : 1,
-            minLines: widget.multiline ? 3 : null,
-            keyboardType: switch (widget.keyboardType) {
-              .email => TextInputType.emailAddress,
-              .number => const TextInputType.numberWithOptions(decimal: true),
-              .phone => TextInputType.phone,
-              .url => TextInputType.url,
-              .text =>
-                widget.multiline ? TextInputType.multiline : TextInputType.text,
-            },
-            decoration: InputDecoration(
-              hintText: widget.placeholder,
-              border: const OutlineInputBorder(),
+    final action = widget.textInputAction;
+    return _NativeFocus(
+      key: ObjectKey(_controller),
+      controller: _controller,
+      builder: (onNativeEvent) => GlassyView(
+        id: 'glassy-text-field',
+        gestureRecognizers: widget.multiline ? allGestures : const {},
+        width: widget.width,
+        height: widget.height ?? (widget.multiline ? 120 : 52),
+        fitWidth: 260,
+        enabled: widget.enabled,
+        style: widget.style,
+        fallback:
+            widget.fallback ??
+            fitFallback(
+              260,
+              TextField(
+                autofocus: widget.autofocus,
+                textInputAction: action,
+                controller: _controller._fallback,
+                focusNode: _controller._focus,
+                enabled: widget.enabled,
+                obscureText: widget.obscureText,
+                maxLines: widget.multiline ? null : 1,
+                minLines: widget.multiline ? 3 : null,
+                keyboardType: switch (widget.keyboardType) {
+                  .email => TextInputType.emailAddress,
+                  .number => const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  .phone => TextInputType.phone,
+                  .url => TextInputType.url,
+                  .text =>
+                    widget.multiline
+                        ? TextInputType.multiline
+                        : TextInputType.text,
+                },
+                decoration: InputDecoration(
+                  hintText: widget.placeholder,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: widget.onChanged,
+                onSubmitted: widget.onSubmitted,
+              ),
             ),
-            onChanged: widget.onChanged,
-            onSubmitted: widget.onSubmitted,
-          ),
-      config: NativeComponentConfig(
-        placeholder: widget.placeholder,
-        value: widget.initialValue,
-        extra: {
-          'secure': widget.obscureText,
-          'multiline': widget.multiline,
-          'keyboard': widget.keyboardType.name,
+        config: NativeComponentConfig(
+          placeholder: widget.placeholder,
+          value: _controller._owned ? _startText : widget.initialValue,
+          extra: {
+            'secure': widget.obscureText,
+            'multiline': widget.multiline,
+            'keyboard': widget.keyboardType.name,
+            if (widget.autofocus) 'autofocus': true,
+            'returnKey': ?action?.name,
+          },
+        ),
+        onCreated: (native) {
+          _controller._native = native;
+          // Text or focus set before the native view existed.
+          if (_controller._owned && _controller.text != _startText) {
+            native.send('setText', _controller.text);
+          }
+          if (_controller.hasFocus) native.send('focus');
+        },
+        onEvent: (event) {
+          onNativeEvent(event);
+          final text = event.stringValue ?? '';
+          if (event.isChange) widget.onChanged?.call(text);
+          if (event.name == 'submit') {
+            widget.onSubmitted?.call(text);
+            if (action == .next) _controller._next();
+          }
         },
       ),
-      onCreated: (native) => _controller._native = native,
-      onEvent: (event) {
-        final text = event.stringValue ?? '';
-        if (event.isChange) widget.onChanged?.call(text);
-        if (event.name == 'submit') widget.onSubmitted?.call(text);
-      },
     );
   }
 }
@@ -237,7 +392,7 @@ class GlassSearchBar extends StatefulWidget {
   /// Called when the user presses search.
   final ValueChanged<String>? onSubmitted;
 
-  /// Clears, focuses or unfocuses the field.
+  /// Reads or sets the text, and shows or hides the keyboard.
   final GlassTextFieldController? controller;
 
   /// Width of the native view; defaults to the available width.
@@ -267,6 +422,9 @@ class _GlassSearchBarState extends State<GlassSearchBar> {
   GlassTextFieldController get _controller =>
       widget.controller ?? _ownController!;
 
+  /// Text the native field starts with; later changes are sent as commands.
+  late final String _startText = _controller.text;
+
   @override
   void dispose() {
     _ownController?.dispose();
@@ -275,33 +433,49 @@ class _GlassSearchBarState extends State<GlassSearchBar> {
 
   @override
   Widget build(BuildContext context) {
-    return GlassyView(
-      id: 'glassy-search-bar',
-      width: widget.width,
-      fitWidth: 260,
-      height: widget.height,
-      style: widget.style,
-      fallback:
-          widget.fallback ??
-          SearchBar(
-            controller: _controller._fallback,
-            focusNode: _controller._focus,
-            hintText: widget.placeholder,
-            leading: const Icon(Icons.search),
-            autoFocus: widget.autofocus,
-            onChanged: widget.onChanged,
-            onSubmitted: widget.onSubmitted,
-          ),
-      config: NativeComponentConfig(
-        placeholder: widget.placeholder,
-        extra: {if (widget.autofocus) 'autofocus': true},
+    return _NativeFocus(
+      key: ObjectKey(_controller),
+      controller: _controller,
+      builder: (onNativeEvent) => GlassyView(
+        id: 'glassy-search-bar',
+        width: widget.width,
+        fitWidth: 260,
+        height: widget.height,
+        style: widget.style,
+        fallback:
+            widget.fallback ??
+            fitFallback(
+              260,
+              SearchBar(
+                controller: _controller._fallback,
+                focusNode: _controller._focus,
+                hintText: widget.placeholder,
+                leading: const Icon(Icons.search),
+                autoFocus: widget.autofocus,
+                onChanged: widget.onChanged,
+                onSubmitted: widget.onSubmitted,
+              ),
+            ),
+        config: NativeComponentConfig(
+          placeholder: widget.placeholder,
+          value: _controller._owned ? _startText : null,
+          extra: {if (widget.autofocus) 'autofocus': true},
+        ),
+        onCreated: (native) {
+          _controller._native = native;
+          // Text or focus set before the native view existed.
+          if (_controller._owned && _controller.text != _startText) {
+            native.send('setText', _controller.text);
+          }
+          if (_controller.hasFocus) native.send('focus');
+        },
+        onEvent: (event) {
+          onNativeEvent(event);
+          final text = event.stringValue ?? '';
+          if (event.isChange) widget.onChanged?.call(text);
+          if (event.name == 'submit') widget.onSubmitted?.call(text);
+        },
       ),
-      onCreated: (native) => _controller._native = native,
-      onEvent: (event) {
-        final text = event.stringValue ?? '';
-        if (event.isChange) widget.onChanged?.call(text);
-        if (event.name == 'submit') widget.onSubmitted?.call(text);
-      },
     );
   }
 }
@@ -459,7 +633,15 @@ class _MaterialDateButton extends StatelessWidget {
       child: Text(text),
     );
     if (picker.label == null) return button;
-    return Row(children: [Text(picker.label!), const Spacer(), button]);
+    return fitFallback(
+      textWidth(context, picker.label) + textWidth(context, text) + 80,
+      Row(
+        children: [
+          Expanded(child: Text(picker.label!)),
+          button,
+        ],
+      ),
+    );
   }
 }
 
@@ -518,17 +700,20 @@ class GlassWheelPicker extends StatelessWidget {
       style: style,
       fallback:
           fallback ??
-          SizedBox(
-            height: height,
-            child: CupertinoPicker(
-              itemExtent: 36,
-              scrollController: FixedExtentScrollController(
-                initialItem: selectedIndex,
+          fitFallback(
+            200,
+            SizedBox(
+              height: height,
+              child: CupertinoPicker(
+                itemExtent: 36,
+                scrollController: FixedExtentScrollController(
+                  initialItem: selectedIndex,
+                ),
+                onSelectedItemChanged: onChanged,
+                children: [
+                  for (final item in items) Center(child: Text(item.title)),
+                ],
               ),
-              onSelectedItemChanged: onChanged,
-              children: [
-                for (final item in items) Center(child: Text(item.title)),
-              ],
             ),
           ),
       config: NativeComponentConfig(
@@ -655,6 +840,14 @@ class _MaterialColorButton extends StatelessWidget {
       icon: CircleAvatar(backgroundColor: picker.value, radius: 14),
     );
     if (picker.label == null) return swatch;
-    return Row(children: [Text(picker.label!), const Spacer(), swatch]);
+    return fitFallback(
+      textWidth(context, picker.label) + 80,
+      Row(
+        children: [
+          Expanded(child: Text(picker.label!)),
+          swatch,
+        ],
+      ),
+    );
   }
 }

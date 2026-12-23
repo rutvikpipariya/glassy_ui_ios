@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:glassy_ui_ios/glassy_ui_ios.dart';
 
+import 'showcase.dart';
+
 /// Every `Glass…` widget and native presenter, grouped like the catalog.
 /// Each section is a standalone widget so apps can show them separately.
 class WidgetsGalleryPage extends StatelessWidget {
@@ -12,6 +14,20 @@ class WidgetsGalleryPage extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           const SliverAppBar.large(title: Text('Glass Widgets')),
+          SliverPadding(
+            padding: const .fromLTRB(16, 0, 16, 8),
+            sliver: SliverToBoxAdapter(
+              child: GlassButton(
+                label: 'Open the travel app demo',
+                icon: const .symbol('arrow.right'),
+                iconAtEnd: true,
+                prominent: true,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const ShowcasePage()),
+                ),
+              ),
+            ),
+          ),
           SliverPadding(
             padding: const .fromLTRB(16, 0, 16, 120),
             sliver: SliverList.list(
@@ -215,6 +231,7 @@ class NavigationDemo extends StatefulWidget {
 class _NavigationDemoState extends State<NavigationDemo> {
   int _tab = 0;
   bool _expandable = false;
+  bool _minimized = false;
 
   static const _tabs = [
     NativeItem.symbol('Home', 'house.fill'),
@@ -257,6 +274,30 @@ class _NavigationDemoState extends State<NavigationDemo> {
                 onChanged: (v) => setState(() => _expandable = v),
               ),
             ],
+          ),
+        ),
+        DemoTile(
+          name: 'GlassTabBar.action',
+          center: false,
+          child: GlassTabBar(
+            items: _tabs.sublist(0, 3),
+            selectedIndex: _tab.clamp(0, 2),
+            safeArea: false,
+            minimized: _minimized,
+            onExpand: () => setState(() => _minimized = false),
+            onChanged: (i) => setState(() => _tab = i),
+            action: const .symbol(
+              'Shrink',
+              'arrow.down.right.and.arrow.up.left',
+            ),
+            onAction: () => setState(() => _minimized = !_minimized),
+          ),
+        ),
+        DemoTile(
+          name: 'GlassSurface',
+          child: GlassSurface(
+            onTap: () => report(context, 'Surface tapped'),
+            child: const Text('Any Flutter widget'),
           ),
         ),
         DemoTile(
@@ -867,7 +908,7 @@ class PresentersDemo extends StatelessWidget {
               final name = await NativeDialog.prompt(
                 title: 'Rename',
                 placeholder: 'Name',
-                initialValue: 'Holiday.jpg',
+                initialValue: 'Beach.jpg',
                 confirmLabel: 'Save',
                 context: context,
               );

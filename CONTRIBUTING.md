@@ -26,7 +26,7 @@ Open one component directly with `flutter run --dart-define=COMPONENT=glass-morp
 2. Register it in `BuiltInComponents.swift`.
 3. Add a `NativeComponentType` value in `lib/src/component_type.dart` with the same doc comment.
 4. Add a copy-paste snippet for it to `example/lib/snippets.dart`.
-5. Add a screenshot to `screenshots/components/<id>.jpg` and list it in the README gallery.
+5. Add a screenshot to `screenshots/components/<id>.jpg` and list it in the gallery in `doc/demo.md`.
 
 ## Before opening a pull request
 

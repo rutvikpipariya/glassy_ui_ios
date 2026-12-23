@@ -8,10 +8,14 @@
 /pubspec.lock
 .flutter-plugins-dependencies
 
-# The README gallery loads these from GitHub; only pubspec screenshots ship.
+# The README and doc pages load these from GitHub; only pubspec screenshots ship.
 screenshots/components/
 screenshots/demo/*
-!screenshots/demo/glass-morphing.gif
+!screenshots/demo/showcase-scroll.gif
+screenshots/glass_container.png
+screenshots/toolbar.png
+screenshots/glass_surface.png
+screenshots/tab_bar_minimized.png
 
 # Repository tooling.
 tool/

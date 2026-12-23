@@ -8,32 +8,27 @@ import 'material_fallback.dart';
 
 /// A native inset grouped list, like the Settings app: sections of rows with
 /// an icon, title, subtitle and chevron, all drawn by SwiftUI. It scrolls
-/// itself, so give it a height (for example inside `Expanded`). Falls back to
-/// Material cards of `ListTile`s.
+/// itself: put it in `Expanded` to fill the screen. Inside a `Column` or
+/// `ListView` it is as tall as its rows. Falls back to Material cards of
+/// `ListTile`s.
 ///
-/// Each section is a [NativeItem] whose [NativeItem.title] is the header
-/// (empty for none) and whose [NativeItem.children] are the rows. A row's
+/// Each section is a [NativeItem.section]: a header (empty for none) and its
+/// rows. A row's
 /// [NativeItem.tintColor] colors its icon; [NativeItemRole.destructive] makes
 /// it red without a chevron.
 ///
 /// ```dart
 /// GlassList(
 ///   sections: const [
-///     NativeItem(
-///       title: '',
-///       children: [
-///         NativeItem.symbol('My Profile', 'person', id: 'profile',
-///             subtitle: 'Manage your details'),
-///         NativeItem.symbol('About Us', 'info.circle', id: 'about'),
-///       ],
-///     ),
-///     NativeItem(
-///       title: '',
-///       children: [
-///         NativeItem.symbol('Log Out', 'rectangle.portrait.and.arrow.right',
-///             id: 'logout', role: NativeItemRole.destructive),
-///       ],
-///     ),
+///     NativeItem.section('Account', [
+///       NativeItem.symbol('My Profile', 'person', id: 'profile',
+///           subtitle: 'Manage your details'),
+///       NativeItem.symbol('About Us', 'info.circle', id: 'about'),
+///     ]),
+///     NativeItem.section('', [
+///       NativeItem.symbol('Log Out', 'rectangle.portrait.and.arrow.right',
+///           id: 'logout', role: NativeItemRole.destructive),
+///     ]),
 ///   ],
 ///   onSelected: (row) => debugPrint(row.id),
 /// )
@@ -96,17 +91,28 @@ class GlassList extends StatelessWidget {
           ],
         ),
     ];
+    final fitHeight =
+        sections.length * 56.0 +
+        sections.fold<int>(0, (n, s) => n + s.children.length) * 64.0;
     return GlassyView(
       id: 'glassy-list',
       width: width,
       height: height,
-      fitHeight:
-          sections.length * 56.0 +
-          sections.fold<int>(0, (n, s) => n + s.children.length) * 64.0,
+      fitWidth: 320,
+      fitHeight: fitHeight,
       enabled: onSelected != null,
       style: style,
       gestureRecognizers: _verticalDrags,
-      fallback: fallback ?? _materialList(context),
+      fallback:
+          fallback ??
+          FitBox(
+            id: 'glassy-list',
+            width: width,
+            height: height,
+            fitWidth: 320,
+            fitHeight: fitHeight,
+            child: _materialList(context),
+          ),
       config: NativeComponentConfig(
         items: native,
         extra: {if (!showChevron) 'chevron': false},

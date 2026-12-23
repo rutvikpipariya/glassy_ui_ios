@@ -10,19 +10,53 @@ struct GlassyButton: NativeComponent {
   @Environment(\.nativeConfig) private var config
 
   var body: some View {
-    Button { context.emit("tap") } label: { label }
+    Button { context.emit("tap") } label: { coloredLabel }
       .nativeButtonStyle(prominent: config.extra("prominent", or: false))
+      .modifier(ButtonCorners(radius: config.extra["cornerRadius"]?.double))
+      .allowsHitTesting(!loading)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  private var loading: Bool { config.extra("loading", or: false) }
+
+  @ViewBuilder
+  private var coloredLabel: some View {
+    let color = config.extraColor("foregroundColor")
+    if loading {
+      label.hidden().overlay { ProgressView().tint(color ?? (config.extra("prominent", or: false) ? .white : nil)) }
+        .accessibilityLabel(config.title ?? "")
+    } else if let color {
+      label.foregroundStyle(color)
+    } else {
+      label
+    }
   }
 
   @ViewBuilder
   private var label: some View {
-    if let title = config.title, let image = config.image {
+    if let title = config.title, let image = config.image, config.extra("iconAtEnd", or: false) {
+      HStack(spacing: 8) {
+        Text(title)
+        NativeIcon(image)
+      }
+    } else if let title = config.title, let image = config.image {
       Label { Text(title) } icon: { NativeIcon(image) }
     } else if let title = config.title {
       Text(title)
     } else {
       NativeIcon(config.image, fallback: "circle")
+    }
+  }
+}
+
+private struct ButtonCorners: ViewModifier {
+  let radius: Double?
+
+  func body(content: Content) -> some View {
+    if let radius {
+      content.buttonBorderShape(.roundedRectangle(radius: CGFloat(radius)))
+    } else {
+      content
     }
   }
 }

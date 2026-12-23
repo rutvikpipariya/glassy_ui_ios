@@ -178,7 +178,13 @@ public struct NativeArtwork: View {
 }
 
 /// Gradient tile with a symbol, used where no image was provided.
+/// `extra.calmPlaceholders` draws the tiles in quiet shades of blue and green.
 public struct PlaceholderTile: View {
+  @Environment(\.nativeConfig) private var config
+  private static let calmColors = [0xFF2F5D8C, 0xFF3F7F78, 0xFF55668C, 0xFF4C7A9C, 0xFF47756B, 0xFF3B6E9E].map { Color(argb: $0) }
+
+  static func calmColor(_ index: Int) -> Color { calmColors[abs(index) % calmColors.count] }
+
   private static let palettes: [[Color]] = [[.orange, .pink], [.blue, .teal], [.purple, .indigo], [.green, .mint], [.red, .orange], [.cyan, .blue]]
   private static let symbols = ["mountain.2.fill", "sun.max.fill", "tree.fill", "building.2.fill", "water.waves", "camera.macro"]
   private let index: Int
@@ -190,7 +196,9 @@ public struct PlaceholderTile: View {
   }
 
   public var body: some View {
-    LinearGradient(colors: Self.palettes[abs(index) % Self.palettes.count], startPoint: .topLeading, endPoint: .bottomTrailing)
+    let calm = [Self.calmColor(index).opacity(0.8), Self.calmColor(index)]
+    let colors = config.extra("calmPlaceholders", or: false) ? calm : Self.palettes[abs(index) % Self.palettes.count]
+    LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
       .overlay {
         Image(systemName: symbol ?? Self.symbols[abs(index) % Self.symbols.count])
           .font(.system(size: 40))
@@ -311,9 +319,15 @@ public struct PressScaleButtonStyle: ButtonStyle {
 
 /// Row for a `NativeItem`: colored icon tile, title and subtitle.
 public struct ItemRow: View {
+  @Environment(\.nativeConfig) private var config
   private static let colors: [Color] = [.blue, .orange, .pink, .green, .red, .purple, .teal, .indigo]
   private let item: NativeItem
   private let index: Int
+
+  private var tileColor: Color {
+    if config.extra("calmPlaceholders", or: false) { return PlaceholderTile.calmColor(index) }
+    return Self.colors[index % Self.colors.count]
+  }
 
   public init(_ item: NativeItem, index: Int) {
     self.item = item
@@ -325,7 +339,7 @@ public struct ItemRow: View {
       NativeIcon(item.image, fallback: "circle.grid.2x2.fill", size: 16)
         .foregroundStyle(.white)
         .frame(width: 34, height: 34)
-        .background(Self.colors[index % Self.colors.count].gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(tileColor.gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
       VStack(alignment: .leading, spacing: 2) {
         Text(item.title).foregroundStyle(.primary)
         if let subtitle = item.subtitle {

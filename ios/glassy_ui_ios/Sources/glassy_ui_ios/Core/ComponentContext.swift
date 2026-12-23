@@ -90,6 +90,13 @@ extension View {
       .onChange(of: value) { _, newValue in state.wrappedValue = newValue }
   }
 
+  /// `seed` for controls whose value Dart owns: also goes back to `value` when
+  /// Dart rebuilt without accepting the user's change (`resync`).
+  func controlled<Value: Equatable>(_ state: Binding<Value>, by value: Value) -> some View {
+    seed(state, from: value)
+      .onNativeCommand { if $0.name == "resync" { state.wrappedValue = value } }
+  }
+
   /// Like `seed(_:from:)`, but leaves the state untouched while no value is
   /// configured. Use it when the fallback is not stable across renders
   /// (e.g. `Date()`), which would otherwise re-seed on every update.

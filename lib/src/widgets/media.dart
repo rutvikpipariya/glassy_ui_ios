@@ -67,13 +67,16 @@ class GlassProgressIndicator extends StatelessWidget {
           fallback ??
           (round
               ? Center(child: CircularProgressIndicator(value: value))
-              : Column(
-                  mainAxisSize: .min,
-                  crossAxisAlignment: .start,
-                  children: [
-                    if (label != null) Text(label!),
-                    LinearProgressIndicator(value: value),
-                  ],
+              : fitFallback(
+                  200,
+                  Column(
+                    mainAxisSize: .min,
+                    crossAxisAlignment: .start,
+                    children: [
+                      if (label != null) Text(label!),
+                      LinearProgressIndicator(value: value),
+                    ],
+                  ),
                 )),
       config: NativeComponentConfig(
         title: label,
@@ -123,6 +126,7 @@ class GlassPlayPauseButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassyView(
       id: 'glassy-play-pause',
+      controlled: true,
       width: size,
       height: size,
       enabled: onChanged != null,
@@ -197,6 +201,7 @@ class GlassMediaControls extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassyView(
       id: 'glassy-media-controls',
+      controlled: true,
       width: width,
       height: height,
       style: style,
@@ -322,13 +327,16 @@ class GlassGauge extends StatelessWidget {
           fallback ??
           (circular
               ? Center(child: CircularProgressIndicator(value: fraction))
-              : Column(
-                  mainAxisSize: .min,
-                  crossAxisAlignment: .start,
-                  children: [
-                    if (label != null) Text(label!),
-                    LinearProgressIndicator(value: fraction),
-                  ],
+              : fitFallback(
+                  200,
+                  Column(
+                    mainAxisSize: .min,
+                    crossAxisAlignment: .start,
+                    children: [
+                      if (label != null) Text(label!),
+                      LinearProgressIndicator(value: fraction),
+                    ],
+                  ),
                 )),
       config: NativeComponentConfig(
         title: label,

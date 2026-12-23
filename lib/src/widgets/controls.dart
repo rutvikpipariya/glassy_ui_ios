@@ -69,6 +69,7 @@ class GlassSegmentedControl extends StatelessWidget {
     final onChanged = this.onChanged;
     return GlassyView(
       id: 'glassy-segmented-control',
+      controlled: true,
       width: width,
       height: height,
       fitWidth: items.fold<double>(
@@ -157,6 +158,7 @@ class GlassSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassyView(
       id: 'glassy-switch',
+      controlled: true,
       width: width ?? (label == null ? 64 : null),
       height: height,
       fitWidth: textWidth(context, label) + 80,
@@ -166,11 +168,14 @@ class GlassSwitch extends StatelessWidget {
           fallback ??
           (label == null
               ? Switch(value: value, onChanged: onChanged)
-              : SwitchListTile(
-                  title: Text(label!),
-                  value: value,
-                  onChanged: onChanged,
-                  contentPadding: .zero,
+              : fitFallback(
+                  textWidth(context, label) + 130,
+                  SwitchListTile(
+                    title: Text(label!),
+                    value: value,
+                    onChanged: onChanged,
+                    contentPadding: .zero,
+                  ),
                 )),
       config: NativeComponentConfig(title: label, value: value),
       onEvent: (event) {
@@ -249,6 +254,7 @@ class GlassStepper extends StatelessWidget {
         : '$value';
     return GlassyView(
       id: 'glassy-stepper',
+      controlled: true,
       width: width ?? (label == null ? 180 : null),
       height: height,
       fitWidth: textWidth(context, label) + 200,
@@ -256,24 +262,27 @@ class GlassStepper extends StatelessWidget {
       style: style,
       fallback:
           fallback ??
-          Row(
-            mainAxisSize: label == null ? .min : .max,
-            children: [
-              if (label != null) ...[Text(label!), const Spacer()],
-              IconButton.outlined(
-                icon: const Icon(Icons.remove),
-                onPressed: onChanged != null && value > min
-                    ? () => onChanged((value - step).clamp(min, max))
-                    : null,
-              ),
-              SizedBox(width: 48, child: Text(number, textAlign: .center)),
-              IconButton.outlined(
-                icon: const Icon(Icons.add),
-                onPressed: onChanged != null && value < max
-                    ? () => onChanged((value + step).clamp(min, max))
-                    : null,
-              ),
-            ],
+          fitFallback(
+            textWidth(context, label) + 200,
+            Row(
+              mainAxisSize: label == null ? .min : .max,
+              children: [
+                if (label != null) Expanded(child: Text(label!)),
+                IconButton.outlined(
+                  icon: const Icon(Icons.remove),
+                  onPressed: onChanged != null && value > min
+                      ? () => onChanged((value - step).clamp(min, max))
+                      : null,
+                ),
+                SizedBox(width: 48, child: Text(number, textAlign: .center)),
+                IconButton.outlined(
+                  icon: const Icon(Icons.add),
+                  onPressed: onChanged != null && value < max
+                      ? () => onChanged((value + step).clamp(min, max))
+                      : null,
+                ),
+              ],
+            ),
           ),
       config: NativeComponentConfig(
         title: label,
@@ -532,6 +541,7 @@ class GlassCheckbox extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassyView(
       id: 'glassy-checkbox',
+      controlled: true,
       width: width ?? (label == null ? 44 : null),
       height: height,
       fitWidth: textWidth(context, label) + 52,
@@ -546,14 +556,17 @@ class GlassCheckbox extends StatelessWidget {
                       ? null
                       : (v) => onChanged!(v ?? false),
                 )
-              : CheckboxListTile(
-                  title: Text(label!),
-                  value: value,
-                  onChanged: onChanged == null
-                      ? null
-                      : (v) => onChanged!(v ?? false),
-                  controlAffinity: .leading,
-                  contentPadding: .zero,
+              : fitFallback(
+                  textWidth(context, label) + 100,
+                  CheckboxListTile(
+                    title: Text(label!),
+                    value: value,
+                    onChanged: onChanged == null
+                        ? null
+                        : (v) => onChanged!(v ?? false),
+                    controlAffinity: .leading,
+                    contentPadding: .zero,
+                  ),
                 )),
       config: NativeComponentConfig(title: label, value: value),
       onEvent: (event) {
@@ -618,6 +631,7 @@ class GlassChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassyView(
       id: 'glassy-chip',
+      controlled: true,
       width: width ?? textWidth(context, label) + (icon == null ? 40 : 66),
       height: height,
       enabled: onChanged != null,
